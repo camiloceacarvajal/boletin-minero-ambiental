@@ -1,11 +1,12 @@
 name: publicar
 
-# Cada lunes a las 09:00 en Chile continental (12:00 UTC), y a mano cuando haga
-# falta. Solo raspa los listados y vuelve a armar el sitio: no descarga PDFs ni
-# corre OCR, porque todo lo que sale de ellos está en datos/curado.json.
+# Todos los días a las 09:00 en Chile continental (12:00 UTC), y a mano cuando
+# haga falta. Raspa los listados, guarda el respaldo en datos/raspado/ y vuelve
+# a armar el sitio: no descarga PDFs ni corre OCR, porque todo lo que sale de
+# ellos está en datos/curado.json.
 on:
   schedule:
-    - cron: "0 12 * * 1"
+    - cron: "0 12 * * *"
   push:
     branches: [main]
     paths:
@@ -17,7 +18,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -79,6 +80,19 @@ jobs:
               for rol, fuente, fecha, car in filas[:20]:
                   print(f"  {fuente}  {rol}  {fecha}  {(car or '')[:70]}")
           PY
+
+      - name: Guardar respaldo del raspado en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/raspado/*.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: actualiza raspado diario de tribunales [skip ci]"
+            git pull --rebase origin main
+            git push
+          else
+            echo "Sin cambios nuevos en datos/raspado/."
+          fi
 
       - uses: actions/upload-pages-artifact@v5
         with:
