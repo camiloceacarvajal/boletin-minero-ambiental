@@ -1,4 +1,5 @@
 <!doctype html>
+<html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ titulo }}</title>
@@ -8,100 +9,116 @@
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#faf8f5;--panel:#fff;--tinta:#1c1917;--suave:#78716c;--tenue:#a8a29e;
-      --linea:#e7e2db;--cobre:#b45309;--cobre-suave:#fef3e2;
-      --sombra:0 1px 2px rgba(28,25,23,.06),0 8px 24px -12px rgba(28,25,23,.12)}
+:root{--bg:#f7f4ef;--panel:#fff;--tinta:#1c1917;--suave:#6b6460;--tenue:#8f8782;
+      --linea:#e7e0d7;--cobre:#b45309;--cobre-suave:#fdf0de;
+      --s-acoge:#257de0;--s-rechaza:#ec4647;--s-otro:#00b894;
+      --sombra:0 1px 2px rgba(28,25,23,.05),0 10px 30px -14px rgba(28,25,23,.16)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --bg:#14110f;--panel:#1c1917;--tinta:#f5f1ec;--suave:#a8a29e;--tenue:#78716c;
-  --linea:#2c2724;--cobre:#f59e0b;--cobre-suave:#3a2a12;
-  --sombra:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6)}}
+  --bg:#12100e;--panel:#1c1917;--tinta:#f5f1ec;--suave:#b3aba4;--tenue:#8a827b;
+  --linea:#2e2925;--cobre:#f59e0b;--cobre-suave:#3a2a12;
+  --s-acoge:#338ced;--s-rechaza:#eb6263;--s-otro:#00a888;
+  --sombra:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7)}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tinta);
-     font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.caja{max-width:46rem;margin:0 auto;padding:4rem 1.5rem 5rem}
-.marca{display:flex;align-items:center;gap:.6rem;margin-bottom:1.6rem}
-svg{width:2.2rem;height:2.2rem;flex:none}
-h1{font-family:Fraunces,Georgia,serif;font-size:clamp(2rem,5.5vw,3rem);font-weight:600;
-   line-height:1.05;letter-spacing:-.02em;margin:0}
-h1 em{font-style:normal;color:var(--cobre)}
-.bajada{color:var(--suave);font-size:1.08rem;margin:.9rem 0 0}
-.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));
-        gap:.7rem;margin:2.5rem 0}
-.cifra{background:var(--panel);border:1px solid var(--linea);border-radius:10px;
-       padding:.85rem 1rem;box-shadow:var(--sombra)}
-.cifra b{display:block;font-family:Fraunces,serif;font-size:1.7rem;font-weight:600;line-height:1}
-.cifra span{display:block;font-size:.7rem;color:var(--tenue);text-transform:uppercase;
-            letter-spacing:.09em;margin-top:.35rem}
-.cifra:first-child b{color:var(--cobre)}
-.tarjetas{display:grid;gap:.8rem;margin:2rem 0}
-a.tarjeta{display:block;background:var(--panel);border:1px solid var(--linea);
-          border-radius:12px;padding:1.3rem 1.5rem;text-decoration:none;color:inherit;
-          box-shadow:var(--sombra);transition:transform .15s,border-color .15s}
-a.tarjeta:hover{transform:translateY(-2px);border-color:var(--cobre)}
-a.tarjeta h2{font-family:Fraunces,serif;font-size:1.2rem;font-weight:600;margin:0 0 .3rem}
-a.tarjeta p{margin:0;color:var(--suave);font-size:.92rem}
-a.tarjeta .ir{color:var(--cobre);font-size:.82rem;font-weight:500;margin-top:.6rem;display:block}
-h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.11em;color:var(--tenue);
-   margin:2.8rem 0 .8rem;font-weight:600}
-p{margin:0 0 1rem}
-footer{margin-top:3rem;padding-top:1.4rem;border-top:1px solid var(--linea);
-       color:var(--tenue);font-size:.83rem}
+body{margin:0;background:var(--bg);color:var(--tinta);font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.caja{max-width:64rem;margin:0 auto;padding:1.2rem 1.25rem 4rem}
 a{color:var(--cobre)}
-code{background:var(--cobre-suave);color:var(--cobre);padding:.1rem .35rem;
-     border-radius:4px;font-size:.88em}
+.marca{display:flex;align-items:center;gap:.55rem;margin-bottom:1rem}
+.marca svg{width:1.9rem;height:1.9rem}
+.marca strong{font-family:Fraunces,Georgia,serif;letter-spacing:.08em}
+.heroe{position:relative;overflow:hidden;border-radius:22px;padding:3.6rem 2.6rem 2.8rem;color:#fdf8f1;
+       background:radial-gradient(110% 90% at 100% 0%,#b45309 0%,transparent 55%),linear-gradient(135deg,#7c2d12,#1c1917 70%)}
+.heroe::after{content:"";position:absolute;inset:0;opacity:.25;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300' viewBox='0 0 600 300'%3E%3Cpath d='M-20 210 C80 170 140 240 240 190 S400 120 470 150 S580 90 640 60' fill='none' stroke='%23f59e0b' stroke-width='1.4'/%3E%3Cpath d='M-20 240 C90 205 150 265 260 222 S410 160 480 186 S590 130 640 104' fill='none' stroke='%23fbbf24' stroke-width='.8'/%3E%3C/svg%3E") right bottom/cover no-repeat}
+.heroe>*{position:relative;z-index:1}
+.sobre{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:#fcd9a8;font-weight:600;margin:0 0 1rem}
+h1{font-family:Fraunces,Georgia,serif;font-size:clamp(2.3rem,6vw,3.8rem);font-weight:600;line-height:1.02;letter-spacing:-.03em;margin:0;max-width:16ch}
+h1 em{font-style:normal;color:#fbbf24}
+.bajada{color:#eadfd3;font-size:1.08rem;margin:1.1rem 0 1.7rem;max-width:38rem}
+.btn{display:inline-flex;background:#fbbf24;color:#1c1917;font-weight:600;padding:.7rem 1.2rem;border-radius:999px;text-decoration:none;margin-right:.5rem}
+.btn:hover{background:#fde68a}
+.btn.sec{background:transparent;color:#fdf8f1;border:1px solid rgba(253,248,241,.35)}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.75rem;margin:1.2rem 0 2.6rem}
+.cifra{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:1rem 1.1rem;box-shadow:var(--sombra)}
+.cifra b{display:block;font-size:1.9rem;font-weight:700;line-height:1;letter-spacing:-.02em}
+.cifra span{display:block;font-size:.78rem;color:var(--suave);margin-top:.4rem}
+h2{font-family:Fraunces,Georgia,serif;font-size:1.6rem;font-weight:600;letter-spacing:-.02em;margin:0 0 1rem}
+.dos{display:grid;grid-template-columns:1.6fr 1fr;gap:1.4rem}
+@media (max-width:820px){.dos{grid-template-columns:1fr}.heroe{padding:2.4rem 1.4rem 2rem}}
+.reciente{display:block;background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:.9rem 1.1rem .9rem 1.3rem;
+          margin-bottom:.6rem;text-decoration:none;color:inherit;position:relative;box-shadow:var(--sombra);transition:.15s}
+.reciente:hover{border-color:var(--cobre);transform:translateY(-1px)}
+.reciente::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--linea)}
+.reciente.c-acoge::before{background:var(--s-acoge)}.reciente.c-rechaza::before{background:var(--s-rechaza)}.reciente.c-otro::before{background:var(--s-otro)}
+.reciente small{color:var(--tenue);font-size:.74rem}
+.reciente strong{display:block;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:1rem;line-height:1.35;margin:.2rem 0}
+.reciente span{font-size:.78rem;color:var(--suave)}
+.lado a.tarjeta{display:block;background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:1.2rem 1.3rem;
+                text-decoration:none;color:inherit;box-shadow:var(--sombra);margin-bottom:.75rem;transition:.15s}
+.lado a.tarjeta:hover{border-color:var(--cobre);transform:translateY(-1px)}
+.lado h3{font-family:Fraunces,Georgia,serif;font-size:1.15rem;margin:0 0 .25rem}
+.lado p{margin:0;color:var(--suave);font-size:.9rem}
+.ir{color:var(--cobre);font-size:.82rem;font-weight:600;margin-top:.5rem;display:block}
+.mins{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
+.mins span{font-size:.78rem;background:var(--cobre-suave);color:var(--cobre);border-radius:999px;padding:.2rem .65rem;font-weight:500}
+.aviso{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:1rem 1.2rem;font-size:.88rem;color:var(--suave);margin-top:2rem}
+footer{margin-top:2.5rem;padding-top:1.3rem;border-top:1px solid var(--linea);color:var(--tenue);font-size:.82rem}
 </style>
 <div class="caja">
 <div class="marca">
   <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
     <path d="M16 2 4 9v14l12 7 12-7V9L16 2z" stroke="var(--cobre)" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M16 2v28M4 9l12 7 12-7" stroke="var(--cobre)" stroke-width="1.2" opacity=".55"/>
+    <path d="M5 20c4-2 6 1 10-1s6-6 12-5" stroke="var(--cobre)" stroke-width="1.6" stroke-linecap="round"/>
   </svg>
-  <strong style="font-family:Fraunces,serif;letter-spacing:.02em">LA VETA</strong>
+  <strong>LA VETA</strong>
 </div>
-<h1>Jurisprudencia <em>minero-ambiental</em> chilena</h1>
-<p class="bajada">{{ bajada }}</p>
+
+<section class="heroe">
+  <p class="sobre">Boletín de jurisprudencia · actualizado el {{ generado }}</p>
+  <h1>Jurisprudencia <em>minero-ambiental</em> chilena</h1>
+  <p class="bajada">{{ bajada }}</p>
+  <a class="btn" href="veta.html">Abrir el boletín →</a><a class="btn sec" href="veta.html#panorama">Panorama minero</a>
+</section>
 
 <div class="cifras">
-  <div class="cifra"><b>{{ n_mineras }}</b><span>Sentencias</span></div>
-  <div class="cifra"><b>{{ n_doctrina }}</b><span>Con doctrina</span></div>
-  <div class="cifra"><b>{{ n_cs }}</b><span>Corte Suprema</span></div>
-  <div class="cifra"><b>3</b><span>Tribunales</span></div>
+  <div class="cifra"><b>{{ n_mineras }}</b><span>fallos mineros{% if anio_min %}, {{ anio_min }}–{{ anio_max }}{% endif %}</span></div>
+  {% if total_base %}<div class="cifra"><b>{{ total_base }}</b><span>sentencias revisadas</span></div>{% endif %}
+  <div class="cifra"><b>{{ n_empresas }}</b><span>empresas y faenas</span></div>
+  <div class="cifra"><b>{{ n_cs }}</b><span>con rastro de la Corte Suprema</span></div>
+  <div class="cifra"><b>3</b><span>tribunales ambientales</span></div>
 </div>
 
-<div class="tarjetas">
-  <a class="tarjeta" href="veta.html">
-    <h2>El boletín</h2>
-    <p>Las {{ n_mineras }} sentencias, con buscador y filtros por tribunal,
-       resultado, materia y normas citadas.</p>
-    <span class="ir">Abrir →</span>
-  </a>
-  <a class="tarjeta" href="{{ reporte }}">
-    <h2>Reporte imprimible</h2>
-    <p>Las destacadas primero, con índice y maquetado para guardar en PDF.</p>
-    <span class="ir">Abrir →</span>
-  </a>
+<div class="dos">
+  <div>
+    <h2>Últimos fallos</h2>
+    {% for s in recientes %}
+    <a class="reciente c-{{ s.clase }}" href="veta.html">
+      <small>{{ s.tribunal }} · {{ s.fecha_larga }}{% if s.empresa %} · {{ s.empresa }}{% endif %}</small>
+      <strong>{{ s.titular }}</strong>
+      {% if s.resuelve or s.resuelve_inf %}<span>{{ (s.resuelve or s.resuelve_inf)|capitalize }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+  <div class="lado">
+    <h2>Entrar</h2>
+    <a class="tarjeta" href="veta.html"><h3>El boletín</h3>
+      <p>Los {{ n_mineras }} fallos con gráficos por año, región, mineral y empresa, y filtros para cruzarlos.</p>
+      <span class="ir">Abrir →</span></a>
+    <a class="tarjeta" href="{{ reporte }}"><h3>Reporte imprimible</h3>
+      <p>Las fichas con doctrina, en orden y maquetadas para guardar en PDF.</p>
+      <span class="ir">Abrir →</span></a>
+    {% if minerales %}<div class="tarjeta" style="padding:0 .2rem"><h3 style="font-size:1rem;margin-top:.6rem">Por mineral</h3>
+      <div class="mins">{% for m, n in minerales %}<span>{{ m|capitalize }} · {{ n }}</span>{% endfor %}</div></div>{% endif %}
+  </div>
 </div>
 
-<h3>Cómo se arma</h3>
-<p>Un raspador en Python recorre los listados públicos de los tres tribunales
-ambientales, descarga las sentencias, extrae su texto —con OCR cuando el fallo
-se publicó como imagen— e indexa las normas que cita. La doctrina de cada fallo
-está redactada leyendo su parte resolutiva.</p>
-<p>No usa ningún modelo de lenguaje en ejecución ni servicio de pago. Se
-actualiza solo cada semana.</p>
-
-<h3>Advertencia</h3>
-<p>Los resúmenes son orientativos y no reemplazan la lectura del fallo: cada
-ficha enlaza al texto original publicado por el tribunal. Antes de usar esto
-para litigar, que lo revise un abogado.</p>
+<div class="aviso"><strong>Advertencia.</strong> Los resúmenes son orientativos y no reemplazan la lectura del fallo: cada
+ficha enlaza al texto o expediente publicado por el tribunal. Antes de usar esto para litigar, que lo revise un abogado.</div>
 
 <footer>
-  Generado el {{ generado }} ·
-  <a href="https://github.com/camiloceacarvajal/boletin-minero-ambiental">Código en GitHub</a> ·
-  Fuentes: <a href="https://1ta.cl">1.º T.A.</a>,
-  <a href="https://tribunalambiental.cl">2.º T.A.</a>,
-  <a href="https://3ta.cl">3.º T.A.</a>
+  Generado el {{ generado }} · <a href="https://github.com/camiloceacarvajal/boletin-minero-ambiental">Código en GitHub</a> ·
+  Fuentes: <a href="https://1ta.cl">1.º T.A.</a>, <a href="https://tribunalambiental.cl">2.º T.A.</a>, <a href="https://3ta.cl">3.º T.A.</a>
 </footer>
 </div>
+</html>

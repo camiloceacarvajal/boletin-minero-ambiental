@@ -175,26 +175,42 @@ def ocr(args):
 
 
 def indexar(args):
-    """Extrae normas, artículos y sub-materias del texto. Gratis y reejecutable."""
-    from boletin import controversias, materias, normas
+    """Extrae normas, artículos y sub-materias del texto. Gratis y reejecutable.
+
+    Sin texto íntegro —en integración continua no se baja ningún PDF— no hay de
+    dónde sacar normas, artículos ni el resultado deducido: esos campos vienen
+    de la capa curada y aquí NO se tocan. Antes se pisaban con NULL y el sitio
+    publicado perdía el índice de normas entero.
+    """
+    from boletin import controversias, faenas, materias, normas
     n = 0
     with almacen.abrir(DB) as con:
-        filas = con.execute("SELECT id, texto, descripcion, resumen, titular, resuelve "
-                            "FROM sentencias").fetchall()
+        filas = con.execute("SELECT * FROM sentencias").fetchall()
         for f in filas:
             largo = f["texto"] or ""
-            corto = " ".join(filter(None, (f["titular"], f["resumen"], f["descripcion"])))
-            base = largo or corto
-            almacen.actualizar(
-                con, f["id"],
-                normas="|".join(normas.extraer(largo)) or None,
-                articulos="|".join(normas.articulos(largo)) or None,
-                submaterias="|".join(materias.clasificar(base)),
-                corte_sup=normas.corte_suprema(largo, f["descripcion"]),
-                # Solo se deduce cuando el tribunal no lo publica: el dato
-                # propio siempre manda sobre la heurística.
-                resuelve_inf=(controversias.resultado(largo)
-                              if largo and not f["resuelve"] else None))
+            corto = " ".join(filter(None, (f["titular"], f["resumen"], f["descripcion"],
+                                           f["caratulado"])))
+            campos = {}
+            if largo:
+                campos.update(
+                    normas="|".join(normas.extraer(largo)) or None,
+                    articulos="|".join(normas.articulos(largo)) or None,
+                    submaterias="|".join(materias.clasificar(largo)),
+                    # Solo se deduce cuando el tribunal no lo publica: el dato
+                    # propio siempre manda sobre la heurística.
+                    resuelve_inf=(controversias.resultado(largo)
+                                  if not f["resuelve"] else None))
+            elif not f["submaterias"]:
+                campos["submaterias"] = "|".join(materias.clasificar(corto))
+            cs = normas.mejor_cs(f["corte_sup"],
+                                 normas.corte_suprema(largo or None, f["descripcion"]))
+            if cs != f["corte_sup"]:
+                campos["corte_sup"] = cs
+            # Detalle minero: empresa, mineral, faena, proyecto y región. Sale de
+            # lo raspado, así que se recalcula siempre, también sin PDF.
+            campos.update(faenas.ficha({**dict(f), "texto": largo}))
+            if campos:
+                almacen.actualizar(con, f["id"], **campos)
             n += 1
     print(f"{n} sentencias indexadas")
 
@@ -249,8 +265,9 @@ def veta(args):
         filas = [dict(r) for r in con.execute(
             "SELECT * FROM sentencias WHERE minero = 1 "
             "ORDER BY fecha_fallo DESC").fetchall()]
+        total_base = con.execute("SELECT COUNT(*) FROM sentencias").fetchone()[0]
     ruta = sitio.minero(filas, destino=BASE / "publico" / "veta.html",
-                        plantillas=BASE / "plantillas")
+                        plantillas=BASE / "plantillas", total_base=total_base)
     print(f"{len(filas)} sentencias mineras -> {ruta}")
 
 
@@ -279,16 +296,19 @@ def sitio_completo(args):
         mineras = [dict(r) for r in con.execute(
             "SELECT * FROM sentencias WHERE minero = 1 ORDER BY fecha_fallo DESC")]
         curadas = [dict(r) for r in con.execute(
-            "SELECT * FROM sentencias WHERE titular IS NOT NULL "
+            "SELECT * FROM sentencias WHERE titular IS NOT NULL AND minero = 1 "
             "AND fecha_fallo IS NOT NULL ORDER BY fecha_fallo DESC")]
+        total_base = con.execute("SELECT COUNT(*) FROM sentencias").fetchone()[0]
     pub = BASE / "publico"
-    sitio.minero(mineras, destino=pub / "veta.html", plantillas=BASE / "plantillas")
+    sitio.minero(mineras, destino=pub / "veta.html", plantillas=BASE / "plantillas",
+                 total_base=total_base)
     hasta = date.today().isoformat()
     sitio.reporte(curadas, destino=pub / "reporte.html", plantillas=BASE / "plantillas",
                   desde=min(c["fecha_fallo"] for c in curadas), hasta=hasta,
                   titulo="La Veta — jurisprudencia minero-ambiental")
     sitio.portada_sitio(mineras, destino=pub / "index.html",
-                        plantillas=BASE / "plantillas", reporte="reporte.html")
+                        plantillas=BASE / "plantillas", reporte="reporte.html",
+                        total_base=total_base)
     # GitHub Pages salta los archivos y carpetas que empiezan con guion bajo.
     (pub / ".nojekyll").write_text("")
     print(f"sitio en {pub}/  ->  index.html · veta.html · reporte.html")
