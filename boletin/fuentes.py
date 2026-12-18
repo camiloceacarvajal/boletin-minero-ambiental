@@ -9,6 +9,7 @@ su robots.txt es `Disallow: /` para todo agente y la búsqueda va tras reCAPTCHA
 import re
 import time
 import unicodedata
+from urllib.parse import urlparse
 from datetime import date
 
 import requests
@@ -385,6 +386,15 @@ def _columnas(tabla):
             "tipo": col("tipo de causa")}
 
 
+_VIDEO = ("youtube.com", "youtu.be")
+
+
+def _es_video(url):
+    """Enlace a YouTube por su dominio, no por el texto: 'evil.com/?youtube.com' no cuenta."""
+    host = (urlparse(url).hostname or "").lower()
+    return any(host == d or host.endswith("." + d) for d in _VIDEO)
+
+
 def tercer_tribunal_ambiental(listados=LISTADOS_3TA):
     """Listados públicos de sentencias del 3TA (Valdivia). robots.txt: permitido."""
     vistos = set()
@@ -415,7 +425,7 @@ def tercer_tribunal_ambiental(listados=LISTADOS_3TA):
                 h = a["href"]
                 if h.lower().endswith(".pdf") and not pdf:
                     pdf = h
-                elif "youtube.com" in h or "youtu.be" in h:
+                elif _es_video(h):
                     video = h
             if not pdf:   # las conciliaciones dejan el acta en la columna del rol
                 pdf = next((a["href"] for a in celdas[c["rol"]].find_all("a", href=True)

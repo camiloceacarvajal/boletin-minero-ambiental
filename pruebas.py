@@ -109,6 +109,11 @@ prueba("extrae 'art. 53' con su ley", "art. 53 · Ley 19.880" in arts, str(arts)
 prueba("cuenta la abreviatura 'art.'", normas.articulos("art. 40 de la LOSMA, art. 40 y art. 40.") == ["art. 40 · LOSMA"])
 prueba("D.L. con punto de miles", "D.L. 3.557" in normas.extraer("Decreto Ley 3.557 y D.L. 3.557", minimo=1))
 prueba("el rastro anexado no se pierde ante el listado", normas.mejor_cs("anexada · Tercera Sala", "casación rol 1-2020").startswith("anexada"))
+from boletin.fuentes import _es_video
+prueba("el vídeo se reconoce por el dominio, no por el texto de la URL",
+       _es_video("https://www.youtube.com/watch?v=x") and _es_video("https://youtu.be/x")
+       and not _es_video("https://evil.com/?r=youtube.com")
+       and not _es_video("https://youtube.com.evil.com/x"))
 prueba("texto vacío no revienta", normas.extraer(None) == [] and normas.articulos("") == [])
 
 print("\n== rastro de la Corte Suprema ==")
