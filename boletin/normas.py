@@ -7,12 +7,45 @@ preguntar "qué fallos aplican el art. 17 N°3 de la Ley 20.600" y responder.
 import re
 from collections import Counter
 
-# Leyes chilenas por número, con o sin 'N°'
-LEY = re.compile(r"\bLey\s*(?:N\s*[°º]?\s*)?(\d{1,3}\.?\d{3})\b", re.I)
-DL = re.compile(r"\b(?:D\.?L\.?|Decreto\s+Ley)\s*(?:N\s*[°º]?\s*)?(\d{1,4})\b", re.I)
+# Leyes chilenas por número, con o sin 'N°'. 'Decreto Ley 3.557' no es una ley:
+# lo cuenta DL, y sin el lookbehind se contaba dos veces.
+LEY = re.compile(r"(?<!Decreto )\bLey\s*(?:N\s*[°º]?\s*)?(\d{1,3}\.?\d{3})\b", re.I)
+# Los D.L. van de 1 a 3.xxx y se escriben con punto de miles: '3.557' era 'D.L. 3'.
+DL = re.compile(r"\b(?:D\.?L\.?|Decreto\s+Ley)\s*(?:N\s*[°º]?\s*)?(\d\.\d{3}|\d{1,4})\b", re.I)
 DS = re.compile(r"\b(?:D\.?S\.?|Decreto\s+Supremo)\s*(?:N\s*[°º]?\s*)?(\d{1,4})\s*(?:/\s*(\d{4}))?", re.I)
-ART = re.compile(r"\bart[íi]culos?\s+(\d{1,4})\s*(?:(bis|ter|qu[áa]ter))?"
+# 'artículo 17', 'artículos 17 y 18', y también la abreviatura 'art. 17' / 'arts. 17',
+# que es como más se cita en los fallos y antes no se contaba.
+ART = re.compile(r"\b(?:art[íi]culos?|arts?\.)\s*(\d{1,4})\s*(?:(bis|ter|qu[áa]ter)\b)?"
                  r"(?:\s*N\s*[°º]?\s*(\d{1,2}))?", re.I)
+
+# A qué cuerpo legal pertenece el artículo: lo que viene justo después,
+# 'de la Ley N° 20.600', 'de la LOSMA', 'del Código de Aguas'... Sin esto el
+# art. 17 de la Ley 20.600 y el de la Ley 19.300 se sumaban como uno solo.
+_DE_QUE_LEY = re.compile(
+    r"^[\s\w°º,]{0,40}?\b(?:de\s+la|del)\s+(?:"
+    r"Ley\s*(?:N\s*[°º]?\s*)?(?P<ley>\d{1,3}\.?\d{3})|"
+    r"(?P<losma>LOSMA|Ley\s+Org[áa]nica\s+de\s+la\s+Superintendencia)|"
+    r"(?P<cod>C[óo]digo\s+(?:de\s+Aguas|de\s+Miner[íi]a|Civil|de\s+Procedimiento\s+Civil|Penal))|"
+    r"(?P<cpr>Constituci[óo]n)|"
+    r"(?P<rseia>Reglamento\s+del\s+(?:SEIA|Sistema\s+de\s+Evaluaci[óo]n)|RSEIA))", re.I)
+_COD_CORTO = {"aguas": "C. de Aguas", "miner": "C. de Minería", "civil": "C. Civil",
+              "procedimiento": "CPC", "penal": "C. Penal"}
+
+
+def _ley_del_articulo(cola):
+    m = _DE_QUE_LEY.search(cola)
+    if not m:
+        return None
+    if m.group("ley"):
+        return f"Ley {_norm(m.group('ley'))}"
+    if m.group("losma"):
+        return "LOSMA"
+    if m.group("cpr"):
+        return "Constitución"
+    if m.group("rseia"):
+        return "RSEIA"
+    cod = m.group("cod").lower()
+    return next((v for k, v in _COD_CORTO.items() if k in cod), m.group("cod"))
 
 # Cuerpos legales por nombre corto -> etiqueta canónica
 CUERPOS = {
@@ -73,17 +106,32 @@ def extraer(texto, minimo=2):
 
 
 def articulos(texto, tope=8):
-    """Los artículos más invocados, como 'art. 17 N° 3'."""
+    """Los artículos más invocados, como 'art. 17 N° 3 · Ley 20.600'.
+
+    Un fallo nombra la ley completa la primera vez ('artículo 17 N° 3 de la Ley
+    N° 20.600') y después abrevia ('el artículo 17 N° 3'). Se cuentan todas las
+    menciones y se les atribuye la ley con que más veces apareció ese artículo
+    en el mismo documento.
+    """
     if not texto:
         return []
-    cuenta = Counter()
+    cuenta, leyes = Counter(), {}
     for m in ART.finditer(texto):
         num, suf, ordinal = m.group(1), m.group(2), m.group(3)
         et = f"art. {num}"
         if suf: et += f" {suf.lower()}"
         if ordinal: et += f" N° {ordinal}"
         cuenta[et] += 1
-    return [a for a, c in cuenta.most_common(tope) if c >= 3]
+        ley = _ley_del_articulo(texto[m.end(): m.end() + 90])
+        if ley:
+            leyes.setdefault(et, Counter())[ley] += 1
+    salida = []
+    for et, c in cuenta.most_common(tope):
+        if c < 3:
+            break
+        ley = leyes.get(et)
+        salida.append(f"{et} · {ley.most_common(1)[0][0]}" if ley else et)
+    return salida
 
 
 # --- rastro de la Corte Suprema -------------------------------------------
@@ -103,6 +151,23 @@ _CS_LISTADO = re.compile(
     r"(?:[^.]{0,90}?rol\s*N?[°º]?\s*([\d.]{1,9})\s*[-–]?\s*(\d{4}))?", re.I)
 
 
+# Del rastro más rico al más pobre. El curado puede traer 'anexada' —sale del
+# PDF, que en integración continua no está— y el listado solo 'casación rol';
+# hay que quedarse con el mejor de los dos, no con el último que se calculó.
+_RANGO_CS = ("anexada", "casación rol", "resuelta en casación", "citada")
+
+
+def _rango_cs(v):
+    if not v:
+        return len(_RANGO_CS)
+    return next((i for i, p in enumerate(_RANGO_CS) if v.startswith(p)), len(_RANGO_CS) - 1)
+
+
+def mejor_cs(a, b):
+    """El más informativo de dos rastros de la Corte Suprema."""
+    return a if _rango_cs(a) <= _rango_cs(b) else b
+
+
 def corte_suprema(texto, descripcion=None):
     """Rastro de la Corte Suprema sobre esta causa.
 
@@ -114,6 +179,13 @@ def corte_suprema(texto, descripcion=None):
         m = _CS_ANEXADO.search(texto)
         if m:
             return f"anexada · {m.group(1)} Sala"
+    # El 1TA no tiene listado: el raspador anota la noticia de la Corte.
+    if "| Corte Suprema:" in (descripcion or ""):
+        return "resuelta en casación"
+    # El 3TA publica el rol de la Corte junto a la carátula.
+    m = re.search(r"Rol\s+Corte\s+Suprema:?\s*(\d[\d.]*)-(\d{4})", descripcion or "")
+    if m:
+        return f"casación rol {m.group(1)}-{m.group(2)}"
     m = _CS_LISTADO.search(descripcion or "")
     if m:
         if m.group(2):

@@ -43,7 +43,12 @@ NEGATIVOS = ["Aguas Andinas S.A. planta de tratamiento",
              "humedal urbano Tranque La Poza", "Santuario de la Naturaleza Río Sasso",
              "multa por ruidos a un restaurante", "planta fotovoltaica Quilicura",
              "Parque Nacional Torres del Paine", "caudal ecológico del río Mapocho",
-             "emisión de ruidos de un pub", "aceites lubricantes usados Ley REP"]
+             "emisión de ruidos de un pub", "aceites lubricantes usados Ley REP",
+             # Regresión: 'centinela', 'explotación' y 'proyecto' bastaban solos.
+             "multa por ruidos al proyecto Edificio Centinela en Providencia",
+             "explotación forestal en la cordillera de Nahuelbuta",
+             "proyecto inmobiliario junto al Santuario El Oro",
+             "botadero de basura municipal"]
 for t in POSITIVOS:
     prueba(f"minero: {t[:42]}", minero.es_minero(t))
 for t in NEGATIVOS:
@@ -53,6 +58,7 @@ prueba("puntaje ordena por señales", minero.puntaje("Codelco relaves faena mine
 print("\n== normalización de texto del PDF ==")
 prueba("recompone tildes partidas", _normalizar("rechaz ó la acci ón") == "rechazó la acción",
        repr(_normalizar("rechaz ó la acci ón")))
+prueba("no funde 'el órgano' ni 'la última'", _normalizar("el órgano y la última") == "el órgano y la última")
 prueba("colapsa saltos de línea", "\n\n\n" not in _normalizar("a\n\n\n\n\nb"))
 
 print("\n== tabla de contenidos -> titular ==")
@@ -98,8 +104,16 @@ prueba("descarta lo citado una sola vez (D.S. 40/2012)", "D.S. 40/2012" not in n
 prueba("la Ley 19.880, citada una vez, tampoco entra",
        not any("19.880" in n for n in ns), str(ns))
 arts = normas.articulos(TXT)
-prueba("extrae 'art. 17 N° 3'", "art. 17 N° 3" in arts, str(arts))
-prueba("extrae 'art. 53'", "art. 53" in arts, str(arts))
+prueba("extrae 'art. 17 N° 3' con su ley", "art. 17 N° 3 · Ley 20.600" in arts, str(arts))
+prueba("extrae 'art. 53' con su ley", "art. 53 · Ley 19.880" in arts, str(arts))
+prueba("cuenta la abreviatura 'art.'", normas.articulos("art. 40 de la LOSMA, art. 40 y art. 40.") == ["art. 40 · LOSMA"])
+prueba("D.L. con punto de miles", "D.L. 3.557" in normas.extraer("Decreto Ley 3.557 y D.L. 3.557", minimo=1))
+prueba("el rastro anexado no se pierde ante el listado", normas.mejor_cs("anexada · Tercera Sala", "casación rol 1-2020").startswith("anexada"))
+from boletin.fuentes import _es_video
+prueba("el vídeo se reconoce por el dominio, no por el texto de la URL",
+       _es_video("https://www.youtube.com/watch?v=x") and _es_video("https://youtu.be/x")
+       and not _es_video("https://evil.com/?r=youtube.com")
+       and not _es_video("https://youtube.com.evil.com/x"))
 prueba("texto vacío no revienta", normas.extraer(None) == [] and normas.articulos("") == [])
 
 print("\n== rastro de la Corte Suprema ==")
@@ -176,8 +190,21 @@ else:
            q("SELECT COUNT(DISTINCT fuente) FROM sentencias") == len(FUENTES),
            f"{q('SELECT COUNT(DISTINCT fuente) FROM sentencias')} fuentes con datos "
            f"de {len(FUENTES)} registradas")
-    prueba("el 3TA aporta redactor y competencia",
-           q("SELECT COUNT(*) FROM sentencias WHERE fuente='3ta' AND redactor IS NULL") == 0)
+    # Solo las reclamaciones y demandas publican redactor: consultas,
+    # conciliaciones e inadmisibilidades no traen esa columna.
+    prueba("el 3TA aporta redactor en reclamaciones y demandas",
+           q("SELECT COUNT(*) FROM sentencias WHERE fuente='3ta' AND redactor IS NULL "
+             "AND materia IN ('Reclamaciones', 'Daño ambiental')") == 0)
+    prueba("el 3TA lee sus seis listados",
+           q("SELECT COUNT(DISTINCT materia) FROM sentencias WHERE fuente='3ta'") >= 5)
+    prueba("el 1TA cubre desde antes de 2020",
+           q("SELECT COUNT(*) FROM sentencias WHERE fuente='1ta' AND fecha_fallo < '2020-01-01'") > 10)
+    # El curado no se pierde al indexar sin PDF (el sitio publicado perdía las normas).
+    prueba("el índice de normas sobrevive sin texto íntegro",
+           q("SELECT COUNT(*) FROM sentencias WHERE normas IS NOT NULL") >= 30)
+    prueba("las mineras traen detalle: empresa y región en la mayoría",
+           q("SELECT COUNT(*) FROM sentencias WHERE minero=1 AND empresa IS NOT NULL") > mineras * 0.7
+           and q("SELECT COUNT(*) FROM sentencias WHERE minero=1 AND region_n IS NOT NULL") > mineras * 0.8)
     prueba("hay sentencias mineras", mineras > 50, f"{mineras}")
     prueba("las mineras son minoría del total", mineras < total, f"{mineras}/{total}")
     prueba("no hay roles duplicados por fuente",

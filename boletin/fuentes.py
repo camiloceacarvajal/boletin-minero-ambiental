@@ -9,6 +9,7 @@ su robots.txt es `Disallow: /` para todo agente y la búsqueda va tras reCAPTCHA
 import re
 import time
 import unicodedata
+from urllib.parse import urlparse
 from datetime import date
 
 import requests
@@ -112,7 +113,8 @@ def segundo_tribunal_ambiental():
                 "fuente": "2ta",
                 "rol": rol,
                 "materia": materia,
-                "caratulado": texto.split(". Relacionado con")[0][:300],
+                # 'X en contra de Y. Relacionado con: ...' o sin el punto.
+                "caratulado": re.split(r"\.?\s*Relacionado con:?", texto)[0][:300],
                 "descripcion": texto,
                 "region": _campo(texto, "Región"),
                 # Las solicitudes (S-) y algunas consultas rotulan la fecha como
@@ -162,7 +164,7 @@ ES_SENTENCIA = re.compile(
 NO_ES_FALLO = re.compile(
     r"a tr[áa]mite\b|a tramitaci[óo]n\b|admit\w*|acog\w* a tr|"
     r"en audiencia|audiencia de (vista|conciliaci)|reclama\w* (ante|en contra)|"
-    r"presenta(n|ron|ba)?|present[óo]|interpone(n)?|interpusieron|interpuso|"
+    r"\bpresenta(n|ron|ba)?\b|present[óo]|interpone(n)?|interpusieron|interpuso|"
     r"reclaman contra|recurren ante|se realizar[áa]|convoca|alegatos|"
     r"queda en acuerdo|en estudio|inicia (el )?estudio", re.I)
 
@@ -173,51 +175,135 @@ REGIONES = ("Arica y Parinacota", "Tarapacá", "Antofagasta", "Atacama", "Coquim
 
 def _sin_html(s):
     s = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", s or "")
-    # El 1TA usa WPBakery: el texto real va DESPUÉS de los shortcodes [vc_row ...].
-    s = re.sub(r"\[/?vc_[^\]]*\]|\[/?[a-z_]+[^\]]{0,200}\]", " ", s)
+    # El 1TA usa WPBakery y, en lo antiguo, Divi: el texto real va entre
+    # shortcodes [vc_row ...] / [et_pb_image src="..." _builder_version=...],
+    # algunos de más de 200 caracteres. Fuera todos, y fuera las URL sueltas.
+    s = re.sub(r"\[/?[a-z][a-z0-9_]*(?:\s[^\]]*)?\]", " ", s)
     s = re.sub(r"(?s)<[^>]+>", " ", s)
+    s = re.sub(r"https?://\S+|\S+\.(?:jpe?g|png|webp)\b\S*", " ", s)
     import html as _h
     return _limpiar(_h.unescape(s))
 
 
-def primer_tribunal_ambiental(paginas=8, por_pagina=100):
-    """Entradas del 1TA que anuncian una sentencia. robots.txt: permitido."""
-    for pag in range(1, paginas + 1):
+# El cuerpo de la noticia enlaza la causa en el portal del tribunal: de ahí sale
+# el rol con certeza, también cuando el texto no lo menciona.
+ROL_PORTAL = re.compile(r"ver-causa\.html\?rol=([RDSC])-(\d{1,4})-(\d{4})", re.I)
+
+# Un titular que anuncia una decisión es un fallo, aunque diga 'reclamación en
+# contra' o 'presentada': el filtro viejo descartaba por esas palabras fallos
+# como 'Se rechaza reclamación en contra del proyecto minero Playa Verde'.
+DECISION_TITULO = re.compile(
+    r"\b(rechaz(?:a|ó|an|aron)|acog(?:e|en|ió|ieron)|dicta(?:n)?\s+sentencia|"
+    r"ratific\w*|confirm(?:a|ó|an)|anul(?:a|ó)|invalid(?:a|ó)|desestim\w*|respalda|"
+    r"conden(?:a|ó)|aprueba(?:n)?\s+(?:la\s+)?conciliaci)\b", re.I)
+# ...salvo que lo que se cuente sea un trámite: el ingreso, una audiencia, o que
+# la decisión rechazada sea de la SMA y no del tribunal ('reclama ante...').
+TRAMITE_TITULO = re.compile(
+    r"a\s+tr[áa]mite|a\s+tramitaci|(?<!in)admisib|en\s+audiencia|audiencia\s+de|"
+    r"reclama(?:n|ron)?\s+ante|reclam[óo]\s+(?:ante|en\s+contra)|"
+    r"present(?:a|an|ó|aron)\s+(?:una\s+|la\s+)?(?:reclamaci|demanda)|"
+    r"interpone|interpus|se\s+realizar|convoca|alegatos|queda\s+en\s+acuerdo|"
+    r"en\s+estudio|inicia|revisa\s+avance|cumplimiento\s+de\s+(?:la\s+)?sentencia|"
+    # Resoluciones de trámite, no sentencias: reposiciones, excepciones,
+    # suspensiones, cronogramas de conciliación, avisos. Las cautelares y
+    # medidas provisionales SÍ quedan: son decisiones con doctrina propia.
+    r"reposici[óo]n|excepci[óo]n\s+de|suspende|"
+    r"cronograma|verifica\s+avance|\brecibe\b|\bintegra\b|homolog|ministr[oa]\s+suplente", re.I)
+_TRIBUNAL_SEDE = re.compile(r"(Primer\s+)?Tribunal\s+Ambiental(\s+de|\s+con\s+sede\s+en)?\s+Antofagasta", re.I)
+
+
+def _es_fallo_1ta(titulo, cuerpo):
+    if TRAMITE_TITULO.search(titulo):
+        return False
+    if DECISION_TITULO.search(titulo):
+        return True
+    if NO_ES_FALLO.search(titulo):
+        return False
+    return bool(ES_SENTENCIA.search(titulo + " " + cuerpo[:900]))
+
+
+def _recorte(t, n=900):
+    """Corta en el último punto antes de `n`, no a mitad de palabra."""
+    if len(t) <= n:
+        return t
+    corte = t.rfind(". ", 0, n)
+    if corte > n * 0.5:
+        return t[:corte + 1]
+    return t[:n].rsplit(" ", 1)[0] + "…"
+
+
+def primer_tribunal_ambiental(paginas=None, por_pagina=100):
+    """Noticias del 1TA que anuncian un fallo, una ficha por causa.
+
+    robots.txt: permitido. Se leen TODAS las páginas de la API —antes solo las
+    8 primeras, así que nada anterior a 2022 entraba— y, cuando una causa tiene
+    varias noticias (el fallo, y meses después la Corte Suprema), la ficha es la
+    del fallo: la noticia más antigua. Las demás quedan como rastro.
+    """
+    noticias, pag, total = [], 1, paginas
+    while total is None or pag <= total:
         r = _get(API_1TA, params={
             "per_page": por_pagina, "page": pag, "orderby": "date", "order": "desc",
-            "_fields": "id,date,link,title,content,excerpt"})
+            "_fields": "id,date,link,title,content"})
+        if total is None:
+            total = min(int(r.headers.get("X-WP-TotalPages", 1)), 60)
         lote = r.json()
         if not lote:
-            return
+            break
+        noticias.extend(lote)
+        pag += 1
 
-        for p in lote:
-            titulo = _sin_html(p["title"]["rendered"])
-            cuerpo = _sin_html(p["content"]["rendered"])
-            # El tipo de noticia lo declara el titular; el cuerpo confirma el fallo.
-            if NO_ES_FALLO.search(titulo):
-                continue
-            if not ES_SENTENCIA.search(titulo + " " + cuerpo[:900]):
-                continue
+    por_rol = {}
+    for p in noticias:
+        crudo = p["content"]["rendered"]
+        titulo = _sin_html(p["title"]["rendered"])
+        cuerpo = _sin_html(crudo)
+        if not _es_fallo_1ta(titulo, cuerpo):
+            continue
+        # El rol escrito en la noticia manda: el enlace al portal a veces lleva
+        # a una causa relacionada (la noticia del cierre de Alcaparrosa, D-22-2022,
+        # enlaza la D-22-2023). El enlace solo sirve cuando el texto no da rol.
+        m = ROL_1TA.search(cuerpo) or ROL_1TA.search(titulo) or ROL_PORTAL.search(crudo)
+        # 'D-095-2017' y 'D-95-2017' son la misma causa.
+        rol = (f"{m.group(1).upper()}-{int(m.group(2))}-{m.group(3)}" if m
+               else f"1TA-{p['id']}")
+        por_rol.setdefault(rol, []).append((p, titulo, cuerpo))
 
-            m = ROL_1TA.search(cuerpo) or ROL_1TA.search(titulo)
-            rol = f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m else f"1TA-{p['id']}"
-            region = next((g for g in REGIONES if g.lower() in cuerpo.lower()), None)
-
-            yield {
-                "fuente": "1ta",
-                "rol": rol,
-                "materia": "Reclamaciones",
-                "caratulado": titulo,
-                "descripcion": cuerpo[:1200],
-                "region": region,
-                "fecha_fallo": p["date"][:10],
-                "resuelve": _resultado(titulo + " " + cuerpo[:400]),
-                # El titular ya viene escrito por el tribunal.
-                "titular": titulo,
-                "resumen": cuerpo[:700],
-                "url_pdf": None,
-                "url_expediente": p["link"],
-            }
+    for rol, grupo in por_rol.items():
+        grupo.sort(key=lambda g: g[0]["date"])
+        p, titulo, cuerpo = grupo[0]
+        sin_sede = _TRIBUNAL_SEDE.sub(" ", cuerpo)
+        region = next((g for g in REGIONES if g.lower() in sin_sede.lower()), None)
+        descripcion = cuerpo[:1500]
+        # Una noticia posterior de la Corte Suprema sobre la misma causa es el
+        # único rastro de la casación que el 1TA publica.
+        cs = next((t for _, t, _ in grupo if "corte suprema" in t.lower()), None)
+        if cs:
+            descripcion += f" | Corte Suprema: {cs}"
+        yield {
+            "fuente": "1ta",
+            "rol": rol,
+            "materia": ("Daño ambiental" if rol.startswith("D-") else
+                        "Solicitudes SMA" if rol.startswith("S-") else
+                        "Consultas SMA" if rol.startswith("C-") else "Reclamaciones"),
+            "caratulado": titulo,
+            "descripcion": descripcion,
+            "region": region,
+            # Es la fecha de la noticia, que el 1TA publica el día del fallo o
+            # pocos días después: no tiene otra.
+            "fecha_fallo": p["date"][:10],
+            "resuelve": _resultado(titulo + " " + cuerpo[:400]),
+            # El titular ya viene escrito por el tribunal.
+            "titular": titulo,
+            "resumen": _recorte(cuerpo),
+            "url_pdf": None,
+            # Con rol, la ficha de la causa en el portal público del tribunal.
+            "url_expediente": (p["link"] if rol.startswith("1TA-") else
+                               f"https://www.portaljudicial1ta.cl/sgc-web/ver-causa.html?rol={rol}"),
+            "url_noticia": p["link"],
+            "id_noticia": p["id"],
+            "otras_noticias": [g[0]["id"] for g in grupo[1:]],
+        }
 
 
 def _resultado(t):
@@ -242,7 +328,8 @@ MESES = {m: i for i, m in enumerate(
     "enero febrero marzo abril mayo junio julio agosto "
     "septiembre octubre noviembre diciembre".split(), 1)}
 
-_FECHA_LARGA = re.compile(r"(\d{1,2})\s+de\s+([a-záéíóú]+)\s+de\s+(\d{4})", re.I)
+# 'de' antes del año es opcional: las conciliaciones escriben '18 de marzo 2026'.
+_FECHA_LARGA = re.compile(r"(\d{1,2})\s+de\s+([a-záéíóú]+)\s+(?:del?\s+)?(\d{4})", re.I)
 
 
 def _fecha_larga(txt):
@@ -252,7 +339,7 @@ def _fecha_larga(txt):
         return None
     mes = MESES.get(unicodedata.normalize("NFKD", m.group(2).lower())
                     .encode("ascii", "ignore").decode()
-                    .replace("septiembre", "septiembre"))
+                    .replace("setiembre", "septiembre"))
     if not mes:
         mes = MESES.get(m.group(2).lower())
     if not mes:
@@ -269,56 +356,113 @@ def _competencia(txt):
     return f"17 N°{m.group(1)}" if m else None
 
 
-def tercer_tribunal_ambiental():
-    """Listado público de sentencias del 3TA (Valdivia). robots.txt: permitido."""
-    soup = BeautifulSoup(_get(URL_3TA).text, "lxml")
-    tabla = soup.find("table", class_="tablepress")
-    if not tabla:
-        return
+# Seis listados, cada uno con sus columnas. Antes solo se leía el primero: las
+# demandas por daño, las solicitudes y consultas de la SMA, las inadmisibilidades
+# y las conciliaciones quedaban fuera. El orden importa: si un rol aparece en dos
+# listados, manda el primero.
+LISTADOS_3TA = (
+    ("sentencias/", "Reclamaciones", None),
+    ("sentencias/demandas/", "Daño ambiental", None),
+    ("sentencias/solicitudes/", "Solicitudes SMA", None),
+    ("sentencias/consultas/", "Consultas SMA", None),
+    ("conciliaciones/", "Conciliación", "conciliación"),
+    ("sentencias/inadmisibilidades/", "Inadmisibilidad", "inadmisible"),
+)
+_SOBRAS_3TA = ("Video Audiencia de Alegatos", "Síntesis", "Expediente electrónico",
+               "Descarga", "Resolución", "Sentencia")
 
-    for fila in tabla.select("tbody tr"):
-        celdas = fila.find_all("td")
-        if len(celdas) < 6:
+
+def _columnas(tabla):
+    """Índice de cada columna según su encabezado, que cambia de un listado a otro."""
+    cab = [_limpiar(th.get_text(" ")).lower() for th in tabla.select("thead th")]
+    def col(*claves, defecto=None):
+        return next((i for i, c in enumerate(cab) if any(k in c for k in claves)), defecto)
+    rol = col("rol", defecto=1)
+    return {"rol": rol,
+            "caratula": col("carátula", "caratula", defecto=rol + 1),
+            "fecha": col("fecha", defecto=rol + 2),
+            "redactor": col("redactor"),
+            "materia": col("materia"),
+            "tipo": col("tipo de causa")}
+
+
+_VIDEO = ("youtube.com", "youtu.be")
+
+
+def _es_video(url):
+    """Enlace a YouTube por su dominio, no por el texto: 'evil.com/?youtube.com' no cuenta."""
+    host = (urlparse(url).hostname or "").lower()
+    return any(host == d or host.endswith("." + d) for d in _VIDEO)
+
+
+def tercer_tribunal_ambiental(listados=LISTADOS_3TA):
+    """Listados públicos de sentencias del 3TA (Valdivia). robots.txt: permitido."""
+    vistos = set()
+    for ruta, materia, resuelve in listados:
+        soup = BeautifulSoup(_get(URL_3TA.replace("sentencias/", "") + ruta).text, "lxml")
+        tabla = soup.find("table", class_="tablepress")
+        if not tabla:
             continue
+        c = _columnas(tabla)
+        for fila in tabla.select("tbody tr"):
+            celdas = fila.find_all("td")
+            if len(celdas) <= max(v for v in (c["rol"], c["caratula"], c["fecha"]) if v is not None):
+                continue
+            # El 3TA alterna 'R-68-2022' y 'R 68-2022': se normaliza el separador.
+            crudo = _limpiar(celdas[c["rol"]].get_text(" "))
+            m = re.match(r"^([A-Z])\s*[-\s]\s*(\d+)\s*-\s*(\d{4})\b", crudo)
+            if not m:
+                continue
+            rol = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+            if rol in vistos:
+                continue
+            vistos.add(rol)
 
-        # El 3TA alterna 'R-68-2022' y 'R 68-2022': se normaliza el separador.
-        crudo = _limpiar(celdas[1].get_text(" "))
-        m = re.match(r"^([A-Z])\s*[-\s]\s*(\d+)\s*-\s*(\d{4})\b", crudo)
-        if not m:
-            continue
-        rol = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+            # Carátula + enlace a la sentencia + a veces vídeo de los alegatos.
+            celda = celdas[c["caratula"]]
+            pdf = video = None
+            for a in celda.find_all("a", href=True):
+                h = a["href"]
+                if h.lower().endswith(".pdf") and not pdf:
+                    pdf = h
+                elif _es_video(h):
+                    video = h
+            if not pdf:   # las conciliaciones dejan el acta en la columna del rol
+                pdf = next((a["href"] for a in celdas[c["rol"]].find_all("a", href=True)
+                            if a["href"].lower().endswith(".pdf")), None)
+            caratula = _limpiar(celda.get_text(" ")).replace("Sentencia " + rol, " ")
+            # 'Rol Corte Suprema: 90-2024' es rastro de casación: va a la
+            # descripción, no a la carátula.
+            cs = re.search(r"Rol\s+Corte\s+Suprema:?\s*\d[\d.]*-\d{4}", caratula)
+            caratula = re.sub(r"\s*Rol\s+Corte\s+Suprema.*$|\s*Video\s+Audiencia.*$", " ", caratula)
+            for sobra in _SOBRAS_3TA:
+                caratula = caratula.replace(sobra, " ")
+            # El rol repetido al final ('... S-2-2014 renovación S-2-2014').
+            caratula = _limpiar(re.sub(r"\s+[RDSC][\s-]\d{1,4}-\d{4}\b.*$", " ", caratula))
+            expediente = next((a["href"] for a in celdas[c["rol"]].find_all("a", href=True)
+                               if not a["href"].lower().endswith(".pdf")), None)
+            def celda_txt(clave):
+                i = c[clave]
+                return _limpiar(celdas[i].get_text(" ")) if i is not None and i < len(celdas) else ""
 
-        # col 2: carátula + enlace a la sentencia + a veces vídeo de alegatos
-        caratula_celda = celdas[2]
-        pdf = video = None
-        for a in caratula_celda.find_all("a", href=True):
-            h = a["href"]
-            if h.lower().endswith(".pdf") and not pdf:
-                pdf = h
-            elif "youtube.com" in h or "youtu.be" in h:
-                video = h
-        caratula = _limpiar(caratula_celda.get_text(" "))
-        for sobra in ("Sentencia " + rol, "Video Audiencia de Alegatos", "Síntesis"):
-            caratula = caratula.replace(sobra, " ")
-        caratula = _limpiar(caratula)
-
-        expediente = next((a["href"] for a in celdas[1].find_all("a", href=True)), None)
-
-        yield {
-            "fuente": "3ta",
-            "rol": rol,
-            "materia": "Reclamaciones",
-            "caratulado": caratula[:300],
-            "descripcion": caratula,
-            "region": None,               # el 3TA no lo publica en la tabla
-            "fecha_fallo": _fecha_larga(celdas[3].get_text(" ")),
-            "resuelve": None,             # tampoco: hay que leer el PDF
-            "url_pdf": pdf,
-            "url_expediente": expediente,
-            "redactor": _limpiar(celdas[4].get_text(" ")) or None,
-            "competencia": _competencia(celdas[5].get_text(" ")),
-            "video": video,
-        }
+            yield {
+                "fuente": "3ta",
+                "rol": rol,
+                "materia": materia,
+                "caratulado": caratula[:300],
+                "descripcion": ((f"{celda_txt('tipo')}. " if c["tipo"] is not None else "") + caratula
+                                + (f" | {cs.group(0)}" if cs else "")),
+                "region": None,               # el 3TA no lo publica en la tabla
+                "fecha_fallo": _fecha_larga(celda_txt("fecha")),
+                # El 3TA no publica el resultado, salvo donde el listado mismo lo
+                # dice: una inadmisibilidad o una conciliación.
+                "resuelve": resuelve,
+                "url_pdf": pdf,
+                "url_expediente": expediente,
+                "redactor": celda_txt("redactor") or None,
+                "competencia": _competencia(celda_txt("materia")) if c["materia"] is not None else None,
+                "video": video,
+            }
 
 
 FUENTES["3ta"] = tercer_tribunal_ambiental

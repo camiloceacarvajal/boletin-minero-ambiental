@@ -16,9 +16,15 @@ def texto_de_pdf(ruta, max_paginas=60):
     return _normalizar(salida.stdout)
 
 
+# Una tilde partida deja suelta la sílaba final: 'rechaz ó', 'acci ón', 'seg ún',
+# 'a ño'. Solo se pega si lo que sigue a la tilde son 0-2 letras y se acaba la
+# palabra: así 'el órgano', 'la última' o 'el área' no se funden en una sola.
+_TILDE_PARTIDA = re.compile(r"([^\W\d_]) (?=(?!él\b)[óáéíúñ][^\W\d_]{0,2}\b)")
+
+
 def _normalizar(t):
     """Las sentencias del PJUD vienen con el texto espaciado ('rechaz ó')."""
-    t = re.sub(r"(\w) (?=[óáéíúñ])", r"\1", t)      # corta la separación por tildes
+    t = _TILDE_PARTIDA.sub(r"\1", t)                 # corta la separación por tildes
     t = re.sub(r"\n{3,}", "\n\n", t)
     t = re.sub(r"[ \t]{2,}", " ", t)
     return t.strip()
