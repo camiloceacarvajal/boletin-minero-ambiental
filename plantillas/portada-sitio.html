@@ -96,7 +96,7 @@ footer{margin-top:2.5rem;padding-top:1.3rem;border-top:1px solid var(--linea);co
     <a class="reciente c-{{ s.clase }}" href="veta.html">
       <small>{{ s.tribunal }} · {{ s.fecha_larga }}{% if s.empresa %} · {{ s.empresa }}{% endif %}</small>
       <strong>{{ s.titular }}</strong>
-      {% if s.resuelve or s.resuelve_inf %}<span>{{ (s.resuelve or s.resuelve_inf)|capitalize }}</span>{% endif %}
+      {% if s.res_nombre %}<span>{{ s.res_nombre }}</span>{% endif %}
     </a>
     {% endfor %}
   </div>

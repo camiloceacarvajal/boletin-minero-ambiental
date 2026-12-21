@@ -222,6 +222,17 @@ article:hover h3 a{background-size:100% 1.5px}
 .pill{font-size:.72rem;background:var(--cobre-suave);color:var(--cobre-fuerte);border-radius:5px;padding:.15rem .45rem;font-weight:500}
 .pill.mono{font-family:ui-monospace,Menlo,monospace;font-size:.68rem}
 .det p{margin:0;font-size:.85rem;color:var(--suave)}
+[hidden]{display:none!important}
+.det.ancho{grid-column:1/-1}
+.hitos{list-style:none;margin:0;padding:0 0 0 .9rem;border-left:2px solid var(--linea);display:grid;gap:.45rem}
+.hitos li{position:relative;font-size:.83rem;line-height:1.4;display:grid;grid-template-columns:6.2rem 1fr;gap:.6rem}
+.hitos li::before{content:"";position:absolute;left:calc(-.9rem - 6px);top:.38em;width:10px;height:10px;border-radius:50%;
+  background:var(--panel);border:2px solid var(--tenue)}
+.hitos li.h-sentencia::before,.hitos li.h-conciliacion::before{background:var(--cobre);border-color:var(--cobre)}
+.hitos li.h-suprema::before{border-color:var(--cobre)}
+.hitos time{font-variant-numeric:tabular-nums;color:var(--tenue);font-size:.76rem}
+.hitos a{color:var(--suave);text-decoration:none}.hitos a:hover{color:var(--cobre);text-decoration:underline}
+.otros{margin:.35rem 0 0;font-size:.72rem;color:var(--tenue);line-height:1.45}
 .vacio{text-align:center;padding:4rem 1rem;color:var(--tenue)}
 
 /* ---------- método y pie ---------- */
@@ -268,6 +279,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
       {% endif %}{% endfor %}
     </div>
     <div class="leyenda"><span><i class="s-acoge"></i>Acoge {{ n_acoge }}</span><span><i class="s-rechaza"></i>Rechaza {{ n_rechaza }}</span><span><i class="s-otro"></i>Otro {{ n_otro }}</span></div>
+    {% if desglose_otro %}<p class="otros">Otro: {% for nom, n in desglose_otro %}{{ nom|lower }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
   </div>
 </section>
 
@@ -437,7 +449,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
       <div class="linea">
         <span class="rol" title="{{ s.rol }}">{{ s.rol_corto }}{% if s.acumuladas %} <small>+{{ s.acumuladas }}</small>{% endif %}</span>
         <span class="trib">{{ s.tribunal }}</span>
-        {% if s.resuelve %}<span class="fallo"{% if s.inferido %} title="Deducido de la parte resolutiva del PDF: el tribunal no lo publica"{% endif %}><i class="pt s-{{ s.clase }}"></i>{{ s.resuelve[:28]|capitalize }}{% if s.inferido %}<span class="inf">· inferido</span>{% endif %}</span>{% endif %}
+        {% if s.res_nombre %}<span class="fallo" title="{{ s.res_def }}{% if s.inferido %} Deducido de la parte resolutiva del PDF: el tribunal no lo publica.{% endif %}"><i class="pt s-{{ s.clase }}"></i>{{ s.res_nombre }}{% if s.inferido %}<span class="inf">· inferido</span>{% endif %}</span>{% endif %}
         {% if s.cs %}<span class="cs" title="{{ s.cs }}">Corte Suprema</span>{% endif %}
         {% if s.sin_doctrina %}<span class="pend" title="Aún sin doctrina redactada: se muestra la carátula del tribunal">Doctrina pendiente</span>{% endif %}
         <span class="fecha">{{ s.fecha_larga }}</span>
@@ -460,15 +472,17 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
         {% if s.url_pdf %}<a href="{{ s.url_pdf }}">Sentencia ↓</a>{% endif %}
         {% if s.url_expediente %}<a href="{{ s.url_expediente }}">Expediente ↗</a>{% endif %}
         {% if s.url_noticia and s.url_noticia != s.url_expediente %}<a href="{{ s.url_noticia }}">Noticia del tribunal ↗</a>{% endif %}
-        {% if s.normas_l or s.arts or s.cs or (s.redactor and s.redactor != '-') or s.competencia %}<button class="detalle" type="button" aria-expanded="false">Ver ficha completa →</button>{% endif %}
+        {% if s.con_detalle %}<button class="detalle" type="button" aria-expanded="false">Ver ficha completa →</button>{% endif %}
       </div>
-      {% if s.normas_l or s.arts or s.cs or (s.redactor and s.redactor != '-') or s.competencia %}
+      {% if s.con_detalle %}
       <div class="fichadet" hidden>
+        {% if s.hitos_l %}<div class="det ancho"><b>Historia de la causa</b><ol class="hitos">{% for h in s.hitos_l %}<li class="h-{{ h.tipo }}"><time datetime="{{ h.fecha }}">{{ h.fecha }}</time><a href="{{ h.url }}">{{ h.titular }}</a></li>{% endfor %}</ol></div>{% endif %}
         {% if s.normas_l %}<div class="det"><b>Normas citadas</b><div class="pills">{% for n in s.normas_l %}<span class="pill">{{ n }}</span>{% endfor %}</div></div>{% endif %}
         {% if s.arts %}<div class="det"><b>Artículos más invocados</b><div class="pills">{% for a in s.arts %}<span class="pill mono">{{ a }}</span>{% endfor %}</div></div>{% endif %}
         {% if s.cs %}<div class="det"><b>Corte Suprema</b><div class="pills"><span class="pill">{{ s.cs }}</span></div></div>{% endif %}
         {% if s.redactor and s.redactor != '-' %}<div class="det"><b>Ministro/a redactor/a</b><p>{{ s.redactor }}</p></div>{% endif %}
         {% if s.competencia %}<div class="det"><b>Competencia</b><p>Art. {{ s.competencia }} Ley 20.600</p></div>{% endif %}
+        {% if s.origen_l %}<div class="det ancho"><b>De dónde sale el texto</b><p>{{ s.origen_l }}</p></div>{% endif %}
       </div>
       {% endif %}
     </article>
@@ -488,8 +502,12 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
       Los nombres ambiguos —Centinela, Candelaria, Sierra Gorda— solo cuentan con contexto minero.</p></div>
     <div><h3>Empresa, mineral y lugar</h3><p>Se leen de la carátula y la descripción del tribunal con un diccionario de grupos
       mineros, faenas, comunas y salares. La región se ordena por latitud de su capital.</p></div>
-    <div><h3>Doctrina y resumen</h3><p>Los del 1.º T.A. los redacta el propio tribunal. El resto se redactó leyendo la parte
-      resolutiva del fallo, sin revisión de un abogado: úsese como guía, no como cita.</p></div>
+    <div><h3>Doctrina y resumen</h3><p>Cada ficha dice de dónde sale su texto («Ver ficha completa»). En el 1.º T.A. casi
+      siempre es la noticia del propio tribunal. El resto se redactó leyendo la parte resolutiva del fallo, sin revisión
+      de un abogado: úsese como guía, no como cita.</p></div>
+    <div><h3>Resultado</h3><p>Cada tribunal lo escribe a su manera; aquí se lleva a un solo vocabulario: acoge, acoge en parte,
+      rechaza, conciliación, medida autorizada, cautelar, desistimiento, inadmisible. Si la fuente no lo publica, dice
+      «sin dato». Las noticias del 1.º T.A. se agrupan por causa: la ficha es la sentencia y lo demás queda como su historia.</p></div>
   </div>
 </section>
 
