@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from boletin import almacen, controversias, materias, minero, normas, sitio
+from boletin import (almacen, controversias, correcciones, faenas, fuentes, materias, minero,
+                     noticias, normas, resultados, sitio)
 from boletin.documentos import MINIMO_UTIL, _normalizar
 
 FALLOS = []
@@ -157,6 +158,75 @@ prueba("el voto disidente no invierte el resultado",
 prueba("sin parte resolutiva devuelve None", controversias.resultado("texto cualquiera") is None)
 prueba("texto vacío no revienta", controversias.resultado(None) is None)
 
+print("\n== noticias del 1TA: qué es cada una ==")
+# Casos reales, acortados. Antes el titular bastaba y se colaban noticias de
+# admisión a trámite como fallos; ninguna conciliación aprobada entraba.
+NOTICIAS = [
+    ("Se acoge a trámite demanda por daño ambiental contra minera",
+     "El Primer Tribunal Ambiental acogió a trámite la demanda.", "tramite", None),
+    ("Primer Tribunal Ambiental rechaza reclamación contra proyecto minero",
+     "El tribunal rechazó la reclamación. Causa Rol R-147-2025", "sentencia", "rechaza"),
+    ("Primer Tribunal Ambiental aprueba conciliación entre Minera Candelaria y el CDE",
+     "El tribunal aprobó el acuerdo de conciliación.", "conciliacion", "conciliación"),
+    ("Acuerdo de Conciliación entre Consejo de Defensa del Estado y Minera Escondida",
+     "El Primer Tribunal Ambiental aprobó el acuerdo.", "conciliacion", "conciliación"),
+    ("Primer Tribunal Ambiental acoge solicitud de alzamiento",
+     "alza la medida cautelar de paralización", "cautelar", "cautelar"),
+    ("Ministerio dicta medidas para Quintero",
+     "El Ministerio del Medio Ambiente dictó una medida provisional", "tramite", None),
+    ("Se rechaza demanda por daño ambiental pero se dictan medidas cautelares para evitar daño",
+     "", "sentencia", "rechaza"),
+    ("Corte Suprema declara inadmisible recurso de casación",
+     "La Corte Suprema declaró inadmisible el recurso.", "suprema", "inadmisible"),
+]
+for t, c, tipo, res in NOTICIAS:
+    k = noticias.tipo(t, c)
+    prueba(f"{tipo:12} ← {t[:55]}", k == tipo and noticias.resultado(t, c, k) == res,
+           f"{k}, {noticias.resultado(t, c, k)}")
+prueba("el rol sale del pie 'Causa Rol X'",
+       noticias.roles(NOTICIAS[1][0], NOTICIAS[1][1], NOTICIAS[1][1])[0] == "R-147-2025")
+
+
+def _post(i, fecha, titulo, cuerpo):
+    return {"id": i, "date": fecha + "T10:00:00", "link": f"https://1ta.cl/?p={i}",
+            "title": {"rendered": titulo}, "content": {"rendered": f"<p>{cuerpo}</p>"}}
+
+
+CAUSA = list(fuentes.causas_1ta([
+    _post(1, "2020-03-01", "Se acoge a trámite reclamación contra minera", "Causa Rol R-10-2020"),
+    _post(2, "2021-05-01", "Primer Tribunal Ambiental rechaza reclamación contra proyecto minero",
+          "El tribunal rechazó la reclamación. Causa Rol R-10-2020"),
+    _post(3, "2022-01-10", "Corte Suprema confirma fallo del Primer Tribunal Ambiental",
+          "La Corte Suprema confirmó el fallo que rechazó la reclamación. Causa Rol R-10-2020"),
+]))
+prueba("tres noticias de una causa dan una sola ficha", len(CAUSA) == 1, f"{len(CAUSA)}")
+prueba("la ficha es la sentencia, no la Suprema ni el trámite",
+       CAUSA and CAUSA[0]["id_noticia"] == 2 and CAUSA[0]["resuelve"] == "rechaza")
+prueba("la Suprema queda como hito de la causa",
+       CAUSA and [h["tipo"] for h in CAUSA[0]["hitos"]] == ["sentencia", "suprema"])
+
+print("\n== resultado: un solo vocabulario para los tres tribunales ==")
+for txt, clave in [("Rechaza", "rechaza"), ("Acoge parcialmente", "acoge en parte"),
+                   ("se resuelve por conciliación entre las partes", "conciliación"),
+                   ("Rechaza la excepción de incompetencia", "otro"),
+                   ("Declara inadmisible", "inadmisible"), ("Aprueba", "autoriza"),
+                   ("ver", None), ("2-7-2015", None)]:
+    prueba(f"{txt!r} → {clave}", resultados.normalizar(txt) == clave, f"{resultados.normalizar(txt)}")
+
+print("\n== ficha minera: empresa y comuna ==")
+for txt, esperado in [("Minera Norte Abierto Se rechaza", "Minera Norte Abierto"),
+                      ("Minera Española Chile Limitada Ilustre Municipalidad", "Minera Española Chile"),
+                      ("Aridos Cachapoal Ltda.", "Áridos Cachapoal")]:
+    prueba(f"razón social limpia: {esperado}", faenas.empresa(txt)[0] == esperado,
+           f"{faenas.empresa(txt)[0]}")
+for txt, esperado in [("proyecto en la Región de Antofagasta, en Peine", "San Pedro de Atacama"),
+                      ("Provincia del Huasco: comuna de Alto del Carmen", "Alto del Carmen"),
+                      ("Antofagasta Minerals en Cuncumén", "Salamanca"),
+                      ("Relacionado con: medida prejudicial. Región: Valparaíso.", None)]:
+    prueba(f"comuna de {txt[:40]!r}", faenas._region_y_comuna({}, txt)[1] == esperado,
+           f"{faenas._region_y_comuna({}, txt)[1]}")
+prueba("'Quebrada La Plata' no es plata", faenas.minerales("Quebrada La Plata") == [])
+
 print("\n== almacén ==")
 tmp = Path("/tmp/prueba_boletin.db")
 tmp.unlink(missing_ok=True)
@@ -165,7 +235,11 @@ REG = dict(fuente="2ta", rol="R-1-2020", materia="Reclamaciones", caratulado="X 
            resuelve="acoge", url_pdf=None, url_expediente=None, titular="T", resumen="R")
 with almacen.abrir(tmp) as con:
     prueba("primera inserción es nueva", almacen.guardar(con, REG))
-    prueba("segunda es ignorada (idempotente)", not almacen.guardar(con, REG))
+    prueba("segunda no es nueva (idempotente)", not almacen.guardar(con, REG))
+    almacen.guardar(con, {**REG, "resuelve": "acoge parcialmente", "titular": "otro"})
+    prueba("lo raspado se refresca y el titular se conserva",
+           con.execute("SELECT resuelve, titular FROM sentencias").fetchone()[:2]
+           == ("acoge parcialmente", "T"))
     prueba("guarda titular y resumen",
            con.execute("SELECT titular, resumen FROM sentencias").fetchone()[:2] == ("T", "R"))
     otro = {**REG, "rol": "R-2-2020"}
@@ -245,6 +319,20 @@ else:
         prueba(f"la deducción del resultado acierta >=95% ({tasa}%)", tasa >= 95,
                f"{aciertos}/{muestras}")
 
+    prueba("las conciliaciones aprobadas del 1TA entran como causa",
+           q("SELECT COUNT(*) FROM sentencias WHERE fuente='1ta' AND decision='conciliacion'") >= 5)
+    # Una admisión puede traer una cautelar (R-157-2026), pero nunca es la sentencia.
+    prueba("ninguna admisión a trámite del 1TA pasa por sentencia",
+           q("SELECT COUNT(*) FROM sentencias WHERE fuente='1ta' AND decision='sentencia' "
+             "AND titular LIKE '%a trámite%'") == 0)
+    prueba("todo resultado es del vocabulario común",
+           q("SELECT COUNT(*) FROM sentencias WHERE resultado IS NOT NULL AND resultado NOT IN ("
+             + ",".join(f"'{k}'" for k in resultados.RESULTADOS if k) + ")") == 0)
+    hay = {f"{f[0]}|{f[1]}" for f in con.execute("SELECT fuente, rol FROM sentencias")}
+    sueltas = sorted(correcciones.claves() - hay)
+    prueba("toda corrección de ficha calza con una causa", not sueltas, ", ".join(sueltas))
+    prueba("el texto dice si es del tribunal o propio",
+           q("SELECT COUNT(*) FROM sentencias WHERE titular IS NOT NULL AND origen_texto IS NULL") == 0)
     prueba("el 1TA trae titular y resumen del tribunal",
            q("SELECT COUNT(*) FROM sentencias WHERE fuente='1ta' AND titular IS NULL") == 0)
 
