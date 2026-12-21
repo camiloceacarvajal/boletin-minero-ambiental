@@ -15,6 +15,8 @@ from datetime import date
 import requests
 from bs4 import BeautifulSoup
 
+from . import correcciones, noticias
+
 # Un User-Agent que se identifica y deja dónde reclamar, sin exponer un correo
 # personal en un repositorio público. Algunos servidores rechazan agentes que no
 # parecen navegador; ahí está NAVEGADOR, que solo se usa como reintento.
@@ -149,28 +151,12 @@ def descargar_pdf(url, destino):
 
 # --- Primer Tribunal Ambiental (Antofagasta: el norte minero) --------------
 # No publica una tabla de sentencias, pero cada fallo sale como entrada de
-# noticia con titular y resumen YA REDACTADOS por el tribunal. Para un boletín
-# eso es materia prima terminada, gratis y sin modelo.
+# noticia con titular y resumen YA REDACTADOS por el tribunal. Qué noticia es un
+# fallo, cuál es su rol y qué se decidió lo resuelve boletin/noticias.py.
 API_1TA = "https://1ta.cl/wp-json/wp/v2/posts"
 
-# El cuerpo de una noticia de sentencia siempre abre declarándolo.
-ES_SENTENCIA = re.compile(
-    r"en sentencia dictada|dict[óo] (una )?sentencia|sentencia del (primer )?tribunal|"
-    r"(rechaz|acogi|ratific|confirm|desestim|anul|invalid)[óo]\b|"
-    r"se (rechaza|acoge|ratifica|confirma|desestima|anula)\b|"
-    r"(rechaza|acoge|ratifica|confirma|desestima) (la|el|reclamo|reclamaci)", re.I)
-
-# Trámite, audiencia o aviso: hay noticia pero todavía no hay fallo.
-NO_ES_FALLO = re.compile(
-    r"a tr[áa]mite\b|a tramitaci[óo]n\b|admit\w*|acog\w* a tr|"
-    r"en audiencia|audiencia de (vista|conciliaci)|reclama\w* (ante|en contra)|"
-    r"\bpresenta(n|ron|ba)?\b|present[óo]|interpone(n)?|interpusieron|interpuso|"
-    r"reclaman contra|recurren ante|se realizar[áa]|convoca|alegatos|"
-    r"queda en acuerdo|en estudio|inicia (el )?estudio", re.I)
-
-ROL_1TA = re.compile(r"\b([RDSC])[\s\-]*N?[°º]?\s*(\d{1,4})[\s\-]+(\d{4})\b")
-
 REGIONES = ("Arica y Parinacota", "Tarapacá", "Antofagasta", "Atacama", "Coquimbo")
+_TRIBUNAL_SEDE = re.compile(r"(Primer\s+)?Tribunal\s+Ambiental(\s+de|\s+con\s+sede\s+en)?\s+Antofagasta", re.I)
 
 
 def _sin_html(s):
@@ -185,43 +171,6 @@ def _sin_html(s):
     return _limpiar(_h.unescape(s))
 
 
-# El cuerpo de la noticia enlaza la causa en el portal del tribunal: de ahí sale
-# el rol con certeza, también cuando el texto no lo menciona.
-ROL_PORTAL = re.compile(r"ver-causa\.html\?rol=([RDSC])-(\d{1,4})-(\d{4})", re.I)
-
-# Un titular que anuncia una decisión es un fallo, aunque diga 'reclamación en
-# contra' o 'presentada': el filtro viejo descartaba por esas palabras fallos
-# como 'Se rechaza reclamación en contra del proyecto minero Playa Verde'.
-DECISION_TITULO = re.compile(
-    r"\b(rechaz(?:a|ó|an|aron)|acog(?:e|en|ió|ieron)|dicta(?:n)?\s+sentencia|"
-    r"ratific\w*|confirm(?:a|ó|an)|anul(?:a|ó)|invalid(?:a|ó)|desestim\w*|respalda|"
-    r"conden(?:a|ó)|aprueba(?:n)?\s+(?:la\s+)?conciliaci)\b", re.I)
-# ...salvo que lo que se cuente sea un trámite: el ingreso, una audiencia, o que
-# la decisión rechazada sea de la SMA y no del tribunal ('reclama ante...').
-TRAMITE_TITULO = re.compile(
-    r"a\s+tr[áa]mite|a\s+tramitaci|(?<!in)admisib|en\s+audiencia|audiencia\s+de|"
-    r"reclama(?:n|ron)?\s+ante|reclam[óo]\s+(?:ante|en\s+contra)|"
-    r"present(?:a|an|ó|aron)\s+(?:una\s+|la\s+)?(?:reclamaci|demanda)|"
-    r"interpone|interpus|se\s+realizar|convoca|alegatos|queda\s+en\s+acuerdo|"
-    r"en\s+estudio|inicia|revisa\s+avance|cumplimiento\s+de\s+(?:la\s+)?sentencia|"
-    # Resoluciones de trámite, no sentencias: reposiciones, excepciones,
-    # suspensiones, cronogramas de conciliación, avisos. Las cautelares y
-    # medidas provisionales SÍ quedan: son decisiones con doctrina propia.
-    r"reposici[óo]n|excepci[óo]n\s+de|suspende|"
-    r"cronograma|verifica\s+avance|\brecibe\b|\bintegra\b|homolog|ministr[oa]\s+suplente", re.I)
-_TRIBUNAL_SEDE = re.compile(r"(Primer\s+)?Tribunal\s+Ambiental(\s+de|\s+con\s+sede\s+en)?\s+Antofagasta", re.I)
-
-
-def _es_fallo_1ta(titulo, cuerpo):
-    if TRAMITE_TITULO.search(titulo):
-        return False
-    if DECISION_TITULO.search(titulo):
-        return True
-    if NO_ES_FALLO.search(titulo):
-        return False
-    return bool(ES_SENTENCIA.search(titulo + " " + cuerpo[:900]))
-
-
 def _recorte(t, n=900):
     """Corta en el último punto antes de `n`, no a mitad de palabra."""
     if len(t) <= n:
@@ -233,14 +182,12 @@ def _recorte(t, n=900):
 
 
 def primer_tribunal_ambiental(paginas=None, por_pagina=100):
-    """Noticias del 1TA que anuncian un fallo, una ficha por causa.
+    """Las decisiones del 1TA, una ficha por causa.
 
-    robots.txt: permitido. Se leen TODAS las páginas de la API —antes solo las
-    8 primeras, así que nada anterior a 2022 entraba— y, cuando una causa tiene
-    varias noticias (el fallo, y meses después la Corte Suprema), la ficha es la
-    del fallo: la noticia más antigua. Las demás quedan como rastro.
+    robots.txt: permitido. Se leen TODAS las páginas de la API: las sentencias
+    anteriores a 2022 están al fondo.
     """
-    noticias, pag, total = [], 1, paginas
+    posts, pag, total = [], 1, paginas
     while total is None or pag <= total:
         r = _get(API_1TA, params={
             "per_page": por_pagina, "page": pag, "orderby": "date", "order": "desc",
@@ -250,69 +197,77 @@ def primer_tribunal_ambiental(paginas=None, por_pagina=100):
         lote = r.json()
         if not lote:
             break
-        noticias.extend(lote)
+        posts.extend(lote)
         pag += 1
+    yield from causas_1ta(posts)
 
-    por_rol = {}
-    for p in noticias:
+
+def causas_1ta(posts):
+    """Agrupa las noticias por causa y elige cuál es el fallo. Sin red.
+
+    La ficha es la decisión de mayor rango (sentencia, luego conciliación...) y,
+    entre iguales, la más reciente. Antes era la noticia más antigua, y salían
+    como fallos la admisión a trámite de R-13-2018 o la cautelar de Quiborax. El
+    resto de las decisiones queda en `hitos`, con fecha y enlace.
+    """
+    arreglos = correcciones.noticias()
+    causas = {}
+    for p in posts:
         crudo = p["content"]["rendered"]
-        titulo = _sin_html(p["title"]["rendered"])
-        cuerpo = _sin_html(crudo)
-        if not _es_fallo_1ta(titulo, cuerpo):
+        titulo, cuerpo = _sin_html(p["title"]["rendered"]), _sin_html(crudo)
+        fijo = arreglos.get(str(p["id"]), {})
+        clase = fijo.get("tipo") or noticias.tipo(titulo, cuerpo)
+        if clase == noticias.TRAMITE:
             continue
-        # El rol escrito en la noticia manda: el enlace al portal a veces lleva
-        # a una causa relacionada (la noticia del cierre de Alcaparrosa, D-22-2022,
-        # enlaza la D-22-2023). El enlace solo sirve cuando el texto no da rol.
-        m = ROL_1TA.search(cuerpo) or ROL_1TA.search(titulo) or ROL_PORTAL.search(crudo)
-        # 'D-095-2017' y 'D-95-2017' son la misma causa.
-        rol = (f"{m.group(1).upper()}-{int(m.group(2))}-{m.group(3)}" if m
-               else f"1TA-{p['id']}")
-        por_rol.setdefault(rol, []).append((p, titulo, cuerpo))
+        rol = fijo.get("rol") or noticias.roles(titulo, cuerpo, crudo)[0] or f"1TA-{p['id']}"
+        causas.setdefault(rol, []).append({
+            "id": p["id"], "fecha": p["date"][:10], "tipo": clase, "titular": titulo,
+            "resuelve": fijo.get("resuelve") or noticias.resultado(titulo, cuerpo, clase),
+            "url": p["link"], "cuerpo": cuerpo})
 
-    for rol, grupo in por_rol.items():
-        grupo.sort(key=lambda g: g[0]["date"])
-        p, titulo, cuerpo = grupo[0]
-        sin_sede = _TRIBUNAL_SEDE.sub(" ", cuerpo)
-        region = next((g for g in REGIONES if g.lower() in sin_sede.lower()), None)
+    for rol, grupo in causas.items():
+        grupo.sort(key=lambda h: (h["fecha"], h["id"]))
+        propias = [h for h in grupo if h["tipo"] != noticias.SUPREMA]
+        # Solo hay noticia de la casación: el fallo recurrido no se publicó.
+        ficha = max(propias, key=lambda h: (noticias.RANGO[h["tipo"]], h["fecha"])) if propias else grupo[-1]
+        cuerpo, resuelve = ficha["cuerpo"], ficha["resuelve"]
+        if ficha["tipo"] == noticias.SUPREMA and resuelve != "conciliación":
+            resuelve = noticias.fallo_recurrido(ficha["titular"], cuerpo)
         descripcion = cuerpo[:1500]
-        # Una noticia posterior de la Corte Suprema sobre la misma causa es el
-        # único rastro de la casación que el 1TA publica.
-        cs = next((t for _, t, _ in grupo if "corte suprema" in t.lower()), None)
-        if cs:
-            descripcion += f" | Corte Suprema: {cs}"
+        cs = next((h for h in reversed(grupo) if h["tipo"] == noticias.SUPREMA), None)
+        if cs and cs is not ficha:
+            descripcion += f" | Corte Suprema: {cs['titular']}"
+        sin_sede = _TRIBUNAL_SEDE.sub(" ", cuerpo).lower()
+        con_rol = not rol.startswith("1TA-")
         yield {
             "fuente": "1ta",
             "rol": rol,
             "materia": ("Daño ambiental" if rol.startswith("D-") else
                         "Solicitudes SMA" if rol.startswith("S-") else
                         "Consultas SMA" if rol.startswith("C-") else "Reclamaciones"),
-            "caratulado": titulo,
+            "caratulado": ficha["titular"],
             "descripcion": descripcion,
-            "region": region,
+            # Solo cuando el cuerpo la llama región: 'Antofagasta' a secas suele
+            # ser la sede del tribunal, y 'Atacama', el salar.
+            "region": next((g for g in REGIONES if re.search(
+                rf"regi[óo]n\s+(?:de\s+)?{g}\b", sin_sede, re.I)), None),
             # Es la fecha de la noticia, que el 1TA publica el día del fallo o
             # pocos días después: no tiene otra.
-            "fecha_fallo": p["date"][:10],
-            "resuelve": _resultado(titulo + " " + cuerpo[:400]),
+            "fecha_fallo": ficha["fecha"],
+            "decision": ficha["tipo"],
+            "resuelve": resuelve,
             # El titular ya viene escrito por el tribunal.
-            "titular": titulo,
-            "resumen": _recorte(cuerpo),
+            "titular": ficha["titular"],
+            "resumen": _recorte(cuerpo) or None,
             "url_pdf": None,
             # Con rol, la ficha de la causa en el portal público del tribunal.
-            "url_expediente": (p["link"] if rol.startswith("1TA-") else
-                               f"https://www.portaljudicial1ta.cl/sgc-web/ver-causa.html?rol={rol}"),
-            "url_noticia": p["link"],
-            "id_noticia": p["id"],
-            "otras_noticias": [g[0]["id"] for g in grupo[1:]],
+            "url_expediente": (f"https://www.portaljudicial1ta.cl/sgc-web/ver-causa.html?rol={rol}"
+                               if con_rol else ficha["url"]),
+            "url_noticia": ficha["url"],
+            "id_noticia": ficha["id"],
+            "hitos": [{k: h[k] for k in ("fecha", "tipo", "resuelve", "titular", "url", "id")}
+                      for h in grupo] if len(grupo) > 1 else [],
         }
-
-
-def _resultado(t):
-    t = t.lower()
-    if re.search(r"\bacogi[óo]\b|se acoge|acoge la reclamaci", t):   return "acoge"
-    if re.search(r"rechaz[óo]|se rechaza|desestim", t):              return "rechaza"
-    if re.search(r"ratific|confirm|mantuvo|se confirma", t):         return "confirma"
-    if re.search(r"anul[óo]|dej[óo] sin efecto|invalid", t):         return "anula"
-    return None
 
 
 FUENTES["1ta"] = primer_tribunal_ambiental
