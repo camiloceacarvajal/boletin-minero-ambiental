@@ -8,6 +8,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from boletin import resultados
+from boletin.salidas import SITIO, ancla
 
 MESES = ("enero febrero marzo abril mayo junio julio agosto "
          "septiembre octubre noviembre diciembre").split()
@@ -243,6 +244,7 @@ def minero(filas, destino, plantillas="plantillas", titulo="La Veta — jurispru
         # 'R-333-2022 acumula R-386-2023 ...': el rol es el primero.
         partes = d["rol"].split()
         d["rol_corto"] = "s/rol" if d["rol"].startswith("1TA-") else partes[0]
+        d["ancla"] = ancla(d["fuente"], d["rol"])
         d["acumuladas"] = sum(1 for x in partes[1:] if re.match(r"[RDSC]-\d", x))
         d["cs"] = d.get("corte_sup")
         d["subs"] = [x for x in _lista(d.get("submaterias")) if x != "Ambiental"]
@@ -292,7 +294,7 @@ def minero(filas, destino, plantillas="plantillas", titulo="La Veta — jurispru
         empresas=sorted({s["empresa"] for s in ss if s.get("empresa")}),
         minerales=sorted({m for s in ss for m in s["mineral_l"]}),
         faenas=sorted({m for s in ss for m in s["faena_l"]}),
-        nombre_clase=NOMBRE_CLASE,
+        nombre_clase=NOMBRE_CLASE, sitio=SITIO, pagina="veta.html",
         bajada="Fallos de los tres tribunales ambientales de Chile sobre faenas, "
                "concesiones y proyectos mineros: quién litigó, por qué mineral, dónde "
                "y cómo terminó. Cada ficha lleva al expediente del tribunal.",
@@ -329,7 +331,7 @@ def portada_sitio(filas, destino, plantillas="plantillas", reporte="reporte.html
         n_empresas=len({s["empresa"] for s in ss if s.get("empresa")}),
         anio_min=anios[0] if anios else None, anio_max=anios[-1] if anios else None,
         recientes=ss[:6], minerales=mins.most_common(6),
-        reporte=reporte,
+        reporte=reporte, sitio=SITIO, pagina="",
         generado=_en_palabras(date.today().isoformat()))
     salida = Path(destino)
     salida.parent.mkdir(parents=True, exist_ok=True)

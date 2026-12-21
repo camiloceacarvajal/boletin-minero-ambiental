@@ -227,6 +227,26 @@ for txt, esperado in [("proyecto en la Región de Antofagasta, en Peine", "San P
            f"{faenas._region_y_comuna({}, txt)[1]}")
 prueba("'Quebrada La Plata' no es plata", faenas.minerales("Quebrada La Plata") == [])
 
+print("\n== datos abiertos, RSS y enlaces ==")
+from boletin import salidas
+prueba("el enlace de la ficha es estable", salidas.ancla("2ta", "R-1-2020") == "2ta-r-1-2020")
+prueba("las acumuladas no chocan con su causa",
+       salidas.ancla("2ta", "D-26-2016") != salidas.ancla("2ta", "D-26-2016 acumula D-27-2016"))
+
+print("\n== cifras del README ==")
+from boletin import cifras
+t, faltan = cifras.reescribir("a\n<!-- cifras:x -->\nviejo\n<!-- /cifras:x -->\nb", {"x": "nuevo", "y": "?"})
+prueba("reescribe solo dentro del bloque", t == "a\n<!-- cifras:x -->\nnuevo\n<!-- /cifras:x -->\nb")
+prueba("avisa del bloque que no está", faltan == ["y"])
+_c = dict.fromkeys(("total", "mineras", "acoge", "rechaza", "otro", "titular", "resumen", "del_tribunal",
+                    "propio", "rol", "fecha", "region", "empresa", "mineral", "pdf", "expediente", "texto",
+                    "normas", "articulos", "corte_sup", "redactor", "video", "historia", "empresas",
+                    "regiones", "largo_resumen", "largo_doctrina"), 1)
+_c.update(anio_min="2013", anio_max="2026", pruebas=None, por_fuente={"1ta": (1, 1), "2ta": (1, 0), "3ta": (2, 1)})
+_, faltan = cifras.reescribir((Path(__file__).parent / "README.md").read_text(encoding="utf-8"),
+                              cifras.bloques(_c))
+prueba("el README tiene todos los bloques de cifras", not faltan, str(faltan))
+
 print("\n== almacén ==")
 tmp = Path("/tmp/prueba_boletin.db")
 tmp.unlink(missing_ok=True)
@@ -343,12 +363,29 @@ if not p.exists():
 else:
     h = p.read_text(encoding="utf-8")
     n = h.count("<article ")
+    ids = re.findall(r'<article id="([^"]+)"', h)
+    prueba("cada ficha tiene un enlace propio y único", len(ids) == n == len(set(ids)),
+           f"{len(set(ids))} ids distintos en {n} fichas")
+    prueba("ninguna ficha se ve abierta sin pedirla", "[hidden]{display:none" in h)
+    import csv as _csv, json as _json, xml.etree.ElementTree as _ET
+    pub = p.parent
+    filas_csv = list(_csv.DictReader(open(pub / "datos/fallos-mineros.csv", encoding="utf-8-sig")))
+    prueba("el CSV trae una fila por ficha", len(filas_csv) == n, f"{len(filas_csv)} vs {n}")
+    prueba("el JSON trae lo mismo que el CSV",
+           _json.loads((pub / "datos/fallos-mineros.json").read_text())["total"] == len(filas_csv))
+    prueba("todo enlace de los datos lleva a una ficha",
+           {x["url_ficha"].split("#")[1] for x in filas_csv} <= set(ids))
+    items = _ET.parse(pub / "feed.xml").getroot().findall("./channel/item")
+    prueba("el RSS es XML válido y trae fallos", 0 < len(items) <= 40, f"{len(items)}")
+    _ET.parse(pub / "sitemap.xml")
     prueba("una ficha por sentencia minera", n == mineras, f"{n} fichas vs {mineras} mineras")
     prueba("define el tema claro en :root", ":root{" in h.replace("\n", "").replace(" ", ""))
     prueba("define el tema oscuro", "prefers-color-scheme:dark" in h)
     prueba("permite alternar tema a mano", '[data-theme=dark]' in h)
     # Solo cuenta lo que la página CARGA (src=, <link>), no los enlaces del texto.
-    cargas = re.findall(r'src="([^"]+)"', h) + re.findall(r'<link[^>]+href="([^"]+)"', h)
+    # canonical y alternate (RSS) solo nombran una dirección: no se descargan.
+    cargas = re.findall(r'src="([^"]+)"', h) + re.findall(
+        r'<link(?![^>]*rel="(?:canonical|alternate)")[^>]+href="([^"]+)"', h)
     externas = [u for u in cargas
                 if u.startswith(("http://", "//"))
                 or (u.startswith("https://")
