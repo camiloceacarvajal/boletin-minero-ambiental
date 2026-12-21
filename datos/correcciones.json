@@ -1,0 +1,179 @@
+{
+ "_que_es": "Correcciones verificadas a mano contra la fuente. Ver boletin/correcciones.py.",
+ "noticias": {
+  "14301": {
+   "rol": "D-6-2020",
+   "porque": "Demanda del CDE contra Minera Escondida por el Salar de Punta Negra; la nota no trae el rol"
+  },
+  "13644": {
+   "rol": "D-4-2019",
+   "porque": "Conciliación CDE con Minera Candelaria; la nota no trae el rol"
+  },
+  "11670": {
+   "rol": "D-3-2019",
+   "porque": "Conciliación CDE con Compañía Minera Nevada (Pascua Lama); la nota no trae el rol"
+  },
+  "14507": {
+   "rol": "D-10-2021",
+   "porque": "Cautelar sobre Cerro Colorado y el acuífero de Lagunillas; misma causa que la conciliación de 2023"
+  },
+  "14982": {
+   "rol": "D-10-2021",
+   "porque": "Cautelar sobre Cerro Colorado y el acuífero de Lagunillas; misma causa que la conciliación de 2023"
+  },
+  "15101": {
+   "rol": "D-10-2021",
+   "porque": "Cautelar sobre Cerro Colorado y el acuífero de Lagunillas; misma causa que la conciliación de 2023"
+  },
+  "22804": {
+   "rol": "R-72-2022",
+   "porque": "Mantos de Oro, Sistema Global de Saneamiento de La Coipa; la nota no trae el rol"
+  },
+  "14973": {
+   "rol": "R-44-2021",
+   "porque": "Playa Verde, sentencia de diciembre de 2021; la nota no trae el rol"
+  },
+  "7698": {
+   "rol": "S-5-2018",
+   "porque": "Publicación repetida, sin cuerpo, de la noticia 2887"
+  },
+  "11869": {
+   "rol": "R-13-2018",
+   "porque": "Casación del caso ATI y Sierra Gorda; la nota no trae el rol"
+  },
+  "14613": {
+   "rol": "1TA-12228",
+   "porque": "INCO Pelambres: desistimiento de la casación contra la misma sentencia",
+   "tipo": "suprema",
+   "resuelve": "desistimiento"
+  },
+  "14933": {
+   "rol": "1TA-14075",
+   "porque": "Norte Abierto Caspiche: casación contra la misma sentencia"
+  },
+  "15661": {
+   "rol": "1TA-14541",
+   "porque": "Programa de cumplimiento de Caserones: casación contra la misma sentencia"
+  },
+  "25372": {
+   "rol": "R-90-2023",
+   "porque": "Bonasort: la nota no trae el rol"
+  },
+  "7827": {
+   "rol": "R-1-2017",
+   "porque": "Publicación repetida, sin cuerpo, de la sentencia de Dominga de abril de 2018"
+  },
+  "25208": {
+   "rol": "D-12-2022",
+   "porque": "Conciliación que cierra juntas D-12-2022 y D-15-2022; el seguimiento posterior del tribunal usa D-12-2022"
+  }
+ },
+ "fichas": {
+  "1ta|R-57-2021": {
+   "minero": false,
+   "porque": "Parque fotovoltaico; la nota nombra una minera vecina y la palabra 'Oro' de un topónimo"
+  },
+  "2ta|R-34-2014": {
+   "minero": false,
+   "porque": "Central Hidroeléctrica Cuervo: el Sernageomin interviene, pero no es una faena minera"
+  },
+  "2ta|R-201-2018": {
+   "minero": false,
+   "porque": "Planta de reciclaje de baterías de plomo; 'minera' es solo el nombre de la sociedad"
+  },
+  "1ta|1TA-13993": {
+   "empresa": "Puerto Caldera",
+   "porque": "La nota nombra a Puerto Caldera S.A., titular del proyecto"
+  },
+  "1ta|1TA-24989": {
+   "region_n": "Antofagasta",
+   "comuna": "Antofagasta",
+   "porque": "Antofagasta Terminal Internacional opera el puerto de Antofagasta"
+  },
+  "1ta|D-13-2022": {
+   "mineral": "cobre",
+   "porque": "El hierro y el manganeso que nombra el fallo están en el agua, no en la faena"
+  },
+  "1ta|R-3-2018": {
+   "comuna": "Pozo Almonte",
+   "porque": "La nota: 'Pampa Hermosa, ubicado en la comuna de pozo Almonte, región de Tarapacá'"
+  },
+  "1ta|R-84-2022": {
+   "region_n": "Atacama",
+   "porque": "La faena de Atacama Kozan está en Tierra Amarilla, Región de Atacama"
+  },
+  "1ta|S-5-2018": {
+   "comuna": "Alto del Carmen",
+   "porque": "Pascua Lama está en Alto del Carmen; 'Antofagasta' es la sede del tribunal"
+  },
+  "1ta|D-3-2019": {
+   "comuna": "Alto del Carmen",
+   "porque": "Pascua Lama está en Alto del Carmen"
+  },
+  "1ta|1TA-12172": {
+   "comuna": "Alto del Carmen",
+   "porque": "Pascua Lama está en Alto del Carmen"
+  },
+  "2ta|D-2-2013": {
+   "region_n": "Atacama",
+   "comuna": "Alto del Carmen",
+   "porque": "Demanda contra Compañía Minera Nevada (Pascua Lama); el listado dice Maule por error"
+  },
+  "2ta|R-6-2013 Acumula causas: R-7-2014 R-8-2014": {
+   "comuna": "Alto del Carmen",
+   "porque": "Reclamación por Pascua Lama"
+  },
+  "1ta|R-1-2017": {
+   "comuna": "La Higuera",
+   "porque": "El proyecto Dominga está en La Higuera"
+  },
+  "1ta|R-95-2023": {
+   "comuna": "La Higuera",
+   "porque": "El proyecto Dominga está en La Higuera"
+  },
+  "1ta|D-4-2019": {
+   "comuna": "Tierra Amarilla",
+   "porque": "Minera Candelaria está en Tierra Amarilla"
+  },
+  "2ta|R-33-2014": {
+   "comuna": "Salamanca",
+   "porque": "Minera Los Pelambres está en Salamanca"
+  },
+  "1ta|R-88-2023": {
+   "empresa": "Dicave",
+   "porque": "La nota: proyecto San Cayetano, de Comercial Importadora y Exportadora Dicave Limitada"
+  },
+  "1ta|R-98-2023": {
+   "empresa": "Next Minerals",
+   "porque": "La nota nombra a Next Minerals S.A. como titular"
+  },
+  "2ta|D-76-2022": {
+   "comuna": "El Tabo",
+   "porque": "Extracción de áridos en El Tabo, según la causa"
+  },
+  "3ta|R-42-2025": {
+   "region_n": "Biobío",
+   "comuna": "Coronel",
+   "porque": "La sentencia: 'comuna de Coronel', 'Región del Biobío'"
+  },
+  "3ta|R-67-2018": {
+   "region_n": "Biobío",
+   "comuna": "Concepción",
+   "porque": "La sentencia: 'comuna de Concepción', 'Región del Biobío'"
+  },
+  "3ta|R-45-2016": {
+   "resultado": "rechaza",
+   "porque": "La sentencia: '1° Se rechaza la reclamación interpuesta'"
+  },
+  "2ta|R-160-2017": {
+   "region_n": "Tarapacá",
+   "comuna": "Pozo Almonte",
+   "mineral": "yodo y nitratos",
+   "porque": "Programa de cumplimiento de Pampa Hermosa (Pozo Almonte, Tarapacá; ver 1TA R-3-2018); el listado dice Antofagasta"
+  },
+  "1ta|R-51-2021": {
+   "comuna": "Alto del Carmen",
+   "porque": "La nota: 'Nueva Unión, ubicado en la comuna de Alto del Carmen y de Vallenar'"
+  }
+ }
+}

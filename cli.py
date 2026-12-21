@@ -138,12 +138,15 @@ def reportar(args):
 
 def clasificar(args):
     """Marca las sentencias mineras. Determinista, sin coste, reejecutable."""
+    from boletin import correcciones
     from boletin.minero import es_minero, puntaje
     n = 0
     with almacen.abrir(DB) as con:
-        for f in con.execute("SELECT id, descripcion, caratulado, titular FROM sentencias"):
+        for f in con.execute("SELECT id, fuente, rol, descripcion, caratulado, titular FROM sentencias"):
             campo = " ".join(filter(None, (f["descripcion"], f["caratulado"], f["titular"])))
-            m = es_minero(campo)
+            # Lo verificado a mano manda: un parque fotovoltaico que nombra a
+            # una 'minera' vecina no es un fallo minero.
+            m = correcciones.ficha(f["fuente"], f["rol"]).get("minero", es_minero(campo))
             almacen.actualizar(con, f["id"], minero=int(m), puntaje_min=puntaje(campo))
             n += m
     print(f"{n} sentencias mineras marcadas")
@@ -182,7 +185,7 @@ def indexar(args):
     de la capa curada y aquí NO se tocan. Antes se pisaban con NULL y el sitio
     publicado perdía el índice de normas entero.
     """
-    from boletin import controversias, faenas, materias, normas
+    from boletin import controversias, correcciones, faenas, materias, normas, resultados
     n = 0
     with almacen.abrir(DB) as con:
         filas = con.execute("SELECT * FROM sentencias").fetchall()
@@ -209,6 +212,16 @@ def indexar(args):
             # Detalle minero: empresa, mineral, faena, proyecto y región. Sale de
             # lo raspado, así que se recalcula siempre, también sin PDF.
             campos.update(faenas.ficha({**dict(f), "texto": largo}))
+            # Lo que publica el tribunal manda sobre lo deducido del PDF.
+            campos["resultado"] = resultados.normalizar(
+                f["resuelve"] or campos.get("resuelve_inf") or f["resuelve_inf"])
+            # Después de las reglas, lo verificado a mano (datos/correcciones.json).
+            arreglo = correcciones.ficha(f["fuente"], f["rol"])
+            arreglo.pop("minero", None)
+            campos.update(arreglo)
+            if not f["origen_texto"] and f["titular"]:
+                # Sin texto curado, el titular del 1TA es el de su noticia.
+                campos["origen_texto"] = "tribunal" if f["fuente"] == "1ta" else None
             if campos:
                 almacen.actualizar(con, f["id"], **campos)
             n += 1

@@ -9,7 +9,7 @@ Los datos del boletín son de dos clases:
             del PDF (normas, artículos, rastro de la Corte Suprema). Cuesta
             horas de trabajo y descargas de cientos de megas. Se versiona.
 
-Sin esta separación, las 148 doctrinas viven solo en un SQLite que git ignora
+Sin esta separación, las doctrinas viven solo en un SQLite que git ignora
 —se pierden con el archivo— y la integración continua no puede reconstruir la
 página sin bajar 182 MB de PDFs y correr OCR.
 """
@@ -52,6 +52,9 @@ def importar(con, ruta=RUTA):
         campos = {c: reg[c] for c in CAMPOS if c in reg}
         if not campos:
             continue
+        if "titular" in campos or "resumen" in campos:
+            # Escrito para el boletín, no copiado del tribunal: el sitio lo dice.
+            campos["origen_texto"] = "propio"
         sets = ", ".join(f"{c} = ?" for c in campos)
         n = con.execute(f"UPDATE sentencias SET {sets} WHERE fuente = ? AND rol = ?",
                         (*campos.values(), reg["fuente"], reg["rol"])).rowcount

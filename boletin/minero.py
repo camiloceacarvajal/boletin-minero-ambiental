@@ -11,7 +11,9 @@ FUERTE = re.compile(r"""
  relave|tranque\ de\ relave|dep[óo]sito\ de\ relaves|
  pila\ de\ lixiviaci|planta\ de\ beneficio|sondajes?\ de\ prospecci|
  prospecci[óo]n\ minera|exploraci[óo]n\ minera|
- rajo\ (abierto|open)|pirquin|sernageomin|
+ rajo\ (abierto|open)|pirquin|
+ # 'Sernageomin' a secas no: informa en el SEIA de rellenos sanitarios y obras viales.
+
  codelco|collahuasi|pelambres|caserones|
  anglo\ american|antofagasta\ minerals|barrick|kinross|albemarle|
  \bsqm\b|lundin|quebrada\ blanca|ministro\ hales|
