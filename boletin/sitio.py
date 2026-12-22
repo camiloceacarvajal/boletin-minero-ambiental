@@ -1,5 +1,6 @@
 """Genera el sitio estático. Sin servidor: HTML plano que se sube a cualquier sitio."""
 import itertools
+import json
 import re
 from datetime import date
 from pathlib import Path
@@ -67,6 +68,17 @@ LATITUD = {"Arica y Parinacota": 18, "Tarapacá": 20, "Antofagasta": 24, "Atacam
            "Coquimbo": 30, "Valparaíso": 33, "Metropolitana": 33, "O'Higgins": 34,
            "Maule": 35, "Ñuble": 37, "Biobío": 37, "La Araucanía": 39, "Los Ríos": 40,
            "Los Lagos": 41, "Aysén": 46, "Magallanes": 53}
+
+
+# Contorno simplificado de las regiones; lo genera herramientas/mapa_regiones.py.
+MAPA = Path("datos/regiones.json")
+# Tramos fijos: si dependieran del máximo, una región cambiaría de color porque
+# creció otra. (desde, etiqueta), y el índice es el tono de la rampa.
+TRAMOS = ((0, "0"), (1, "1–5"), (6, "6–15"), (16, "16–30"), (31, "31 o más"))
+
+
+def _tramo(n):
+    return max(i for i, (desde, _) in enumerate(TRAMOS) if n >= desde)
 
 
 def _clase(resuelve):
@@ -157,6 +169,32 @@ def _svg_columnas(por_anio, ancho=940, alto=260):
     return "".join(partes)
 
 
+def _svg_mapa(por_region, ruta=MAPA):
+    """Mapa de regiones teñido por número de fallos, en SVG plano.
+
+    Va como imagen, sin parada de teclado en cada región: la barra del lado dice
+    y hace lo mismo. Si falta el archivo del contorno, quedan solo las barras.
+    """
+    from html import escape
+    ruta = Path(ruta)
+    if not ruta.exists():
+        return ""
+    geo = json.loads(ruta.read_text(encoding="utf-8"))
+    partes = [f'<svg class="mapa" viewBox="-1 -1 {geo["ancho"] + 2} {geo["alto"] + 2}" role="img" '
+              f'aria-label="Mapa de Chile por región, según el número de fallos mineros">']
+    for r in por_region:
+        d = geo["regiones"].get(r["nombre"])
+        if not d:
+            continue
+        nombre = escape(r["nombre"], quote=True)
+        filtro = f' data-filtro="region" data-valor="{nombre}"' if r["n"] else ""
+        partes.append(f'<path class="m{_tramo(r["n"])}" d="{d}" data-region="{nombre}"{filtro} '
+                      f'data-tip="{nombre} · {r["n"]} fallo{"" if r["n"] == 1 else "s"}"/>')
+    # El realce se dibuja al final para que las vecinas no le tapen el borde.
+    partes.append('<path class="elegida"/><path class="realce"/></svg>')
+    return "".join(partes)
+
+
 def panorama(ss):
     """Las cifras y series de los gráficos, calculadas una vez desde las fichas."""
     from collections import Counter, defaultdict
@@ -190,6 +228,7 @@ def panorama(ss):
     return {
         "por_anio": por_anio, "svg_anios": _svg_columnas(por_anio) if por_anio else "",
         "por_region": por_region, "sin_region": sin_region,
+        "svg_mapa": _svg_mapa(por_region), "tramos": [t for _, t in TRAMOS],
         "max_region": max([r["n"] for r in por_region] + [1]),
         "por_mineral": ranking("mineral_l"), "por_faena": ranking("faena_l"),
         "por_empresa": por_empresa, "max_empresa": max([e["n"] for e in por_empresa] + [1]),

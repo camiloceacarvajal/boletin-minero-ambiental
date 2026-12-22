@@ -152,6 +152,12 @@ Con eso el boletín abre con un panorama: fallos por año según el resultado, d
 norte a sur, por mineral, por tema, las empresas más litigadas y las normas más
 citadas. Cada barra filtra las fichas, y cada gráfico tiene su vista de tabla.
 
+El de las regiones lleva además un mapa que filtra igual que las barras. El
+contorno, `datos/regiones.json`, sale de la División Político Administrativa 2023
+de SUBDERE (escala 1:50.000, SIRGAS-Chile), simplificada con una tolerancia de
+3,5 km por `herramientas/mapa_regiones.py`. Es esquemático: no sirve para medir ni
+tiene valor legal, y no dibuja las islas oceánicas ni el Territorio Chileno Antártico.
+
 ## Cómo se redacta el titular, sin pagar
 
 1. **`preparar --auto`** — gratis y determinista. Las sentencias del 2.º T.A. abren

@@ -13,6 +13,7 @@
   --linea:#e7e0d7; --cobre:#b45309; --cobre-suave:#fdf0de; --cobre-fuerte:#92400e;
   --s-acoge:#257de0; --s-rechaza:#ec4647; --s-otro:#00b894;
   --barra:#b45309; --pista:#f1ebe3; --rejilla:#ece6de; --eje-base:#c9c0b6;
+  --m0:#ebe6df; --m1:#e6a866; --m2:#cf7524; --m3:#a04708; --m4:#5a2409;
   --sombra:0 1px 2px rgba(28,25,23,.05),0 10px 30px -14px rgba(28,25,23,.16);
   --veta-a:#7c2d12; --veta-b:#b45309;
 }
@@ -21,6 +22,7 @@
   --linea:#2e2925; --cobre:#f59e0b; --cobre-suave:#3a2a12; --cobre-fuerte:#fbbf24;
   --s-acoge:#338ced; --s-rechaza:#eb6263; --s-otro:#00a888;
   --barra:#f59e0b; --pista:#26211d; --rejilla:#2a2521; --eje-base:#4a433e;
+  --m0:#322c27; --m1:#6b4313; --m2:#a86a12; --m3:#e59512; --m4:#fcd88a;
   --sombra:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7);
   --veta-a:#1c1410; --veta-b:#3a2412;
 }}
@@ -29,6 +31,7 @@
   --linea:#2e2925; --cobre:#f59e0b; --cobre-suave:#3a2a12; --cobre-fuerte:#fbbf24;
   --s-acoge:#338ced; --s-rechaza:#eb6263; --s-otro:#00a888;
   --barra:#f59e0b; --pista:#26211d; --rejilla:#2a2521; --eje-base:#4a433e;
+  --m0:#322c27; --m1:#6b4313; --m2:#a86a12; --m3:#e59512; --m4:#fcd88a;
   --sombra:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7);
   --veta-a:#1c1410; --veta-b:#3a2412;
 }
@@ -138,7 +141,27 @@ svg.g-col{width:100%;height:auto;display:block;overflow:visible}
 .pista .seg{height:14px;min-width:2px}
 .pista .seg:last-child{border-radius:0 4px 4px 0}
 .fila .num{font-size:.8rem;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-.norte-sur{position:relative}
+.norte-sur .cuerpo{display:grid;grid-template-columns:minmax(0,7.4rem) minmax(0,1fr);gap:1.2rem;align-items:start}
+.norte-sur .fila{grid-template-columns:9.7rem 1fr 1.6rem;gap:.45rem}
+@media (max-width:560px){
+  .norte-sur .cuerpo{grid-template-columns:5.2rem minmax(0,1fr);gap:.8rem}
+  .norte-sur .fila{grid-template-columns:minmax(0,1fr) 2.2rem 1.5rem;gap:.35rem}
+  .norte-sur .fn small{display:none}
+}
+.norte-sur .solo{grid-template-columns:minmax(0,1fr)}
+svg.mapa{width:100%;height:auto;display:block;overflow:visible}
+.mapa path{stroke:var(--panel);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.mapa .m0{fill:var(--m0);stroke:var(--eje-base)}
+.mapa .m1{fill:var(--m1)}.mapa .m2{fill:var(--m2)}.mapa .m3{fill:var(--m3)}.mapa .m4{fill:var(--m4)}
+.mapa [data-filtro]{cursor:pointer}
+.mapa .realce,.mapa .elegida{fill:none;stroke:var(--tinta);stroke-width:1.6;pointer-events:none}
+.mapa .elegida{stroke:var(--cobre);stroke-width:2.4}
+.fila.marcada,.fila.elegida{background:var(--cobre-suave)}
+.fila.elegida .fn{font-weight:600}
+.tramos{display:flex;flex-wrap:wrap;gap:.25rem .75rem;font-size:.72rem;color:var(--suave);margin:.7rem 0 0}
+.tramos i{display:inline-block;width:.72rem;height:.72rem;border-radius:3px;margin-right:.3rem;vertical-align:-.08rem}
+.tramos .t0{background:var(--m0);box-shadow:inset 0 0 0 1px var(--eje-base)}
+.tramos .t1{background:var(--m1)}.tramos .t2{background:var(--m2)}.tramos .t3{background:var(--m3)}.tramos .t4{background:var(--m4)}
 .rumbo{display:flex;justify-content:space-between;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;
        color:var(--tenue);margin:0 0 .35rem}
 .nota{font-size:.74rem;color:var(--tenue);margin:.6rem 0 0}
@@ -281,7 +304,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
 
 <section id="panorama" aria-labelledby="t-panorama">
   <h2 id="t-panorama">Panorama minero</h2>
-  <p class="intro">Dónde se litiga, por qué mineral, contra quién y cómo termina. Toca una barra para ver esos fallos.</p>
+  <p class="intro">Dónde se litiga, por qué mineral, contra quién y cómo termina. Toca una barra o una región del mapa para ver esos fallos.</p>
   <div class="mosaico">
 
     <div class="tarjeta ancha">
@@ -298,18 +321,26 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
     <div class="tarjeta alta norte-sur">
       <h3>De norte a sur</h3>
       <p class="sub">Fallos por región, ordenadas por latitud</p>
-      <div class="rumbo"><span>↑ Norte</span><span>lat. sur</span></div>
+      <div class="cuerpo{% if not p.svg_mapa %} solo{% endif %}">
+      {% if p.svg_mapa %}<div>{{ p.svg_mapa|safe }}</div>{% endif %}
+      <div>
+      <div class="rumbo"><span>↑ Norte</span><span>fallos</span></div>
       <div class="barras">
         {% for r in p.por_region %}
         <button class="fila{% if not r.n %} cero{% endif %}" type="button" data-filtro="region" data-valor="{{ r.nombre }}"
-                data-tip="{{ r.nombre }} · {{ r.n }} fallo{{ 's' if r.n != 1 }}" {% if not r.n %}disabled{% endif %}>
+                data-region="{{ r.nombre }}" data-tip="{{ r.nombre }} · {{ r.n }} fallo{{ 's' if r.n != 1 }}" {% if not r.n %}disabled{% endif %}>
           <span class="fn"><small>{{ r.lat }}°</small>{{ r.nombre }}</span>
-          <span class="pista"><span class="barra" style="width:{{ (100 * r.n / p.max_region)|round(1) }}%"></span></span>
+          <span class="pista">{% if r.n %}<span class="barra" style="width:{{ (100 * r.n / p.max_region)|round(1) }}%"></span>{% endif %}</span>
           <span class="num">{{ r.n }}</span>
         </button>
         {% endfor %}
       </div>
       <div class="rumbo" style="margin-top:.35rem"><span>↓ Sur</span><span></span></div>
+      {% if p.svg_mapa %}<div class="tramos" aria-hidden="true">{% for t in p.tramos %}<span><i class="t{{ loop.index0 }}"></i>{{ t }}</span>{% endfor %}</div>
+      <p class="nota">Mapa esquemático y sin valor legal: límites de la División Político Administrativa 2023 (SUBDERE),
+        simplificados. No incluye las islas oceánicas ni el Territorio Chileno Antártico.</p>{% endif %}
+      </div>
+      </div>
       {% if p.sin_region %}<p class="nota">{{ p.sin_region }} fallos sin región identificable en lo publicado.</p>{% endif %}
       <details class="tabla"><summary>Ver como tabla</summary>
         <table><thead><tr><th>Región</th><th>Latitud</th><th>Fallos</th></tr></thead><tbody>
@@ -487,7 +518,9 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
     <div><h3>Qué es minero</h3><p>Un clasificador por reglas: faenas, minerales, empresas y razones sociales del rubro.
       Los nombres ambiguos —Centinela, Candelaria, Sierra Gorda— solo cuentan con contexto minero.</p></div>
     <div><h3>Empresa, mineral y lugar</h3><p>Se leen de la carátula y la descripción del tribunal con un diccionario de grupos
-      mineros, faenas, comunas y salares. La región se ordena por latitud de su capital.</p></div>
+      mineros, faenas, comunas y salares. La región se ordena por latitud de su capital. El contorno del mapa viene de la capa de SUBDERE
+      a escala 1:50.000 (SIRGAS-Chile), cuya circulación autorizó la Resolución N.º 87 de 2023 de la DIFROL; aquí va
+      simplificado y no compromete al Estado de Chile.</p></div>
     <div><h3>Doctrina y resumen</h3><p>Los del 1.º T.A. los redacta el propio tribunal. El resto se redactó leyendo la parte
       resolutiva del fallo, sin revisión de un abogado: úsese como guía, no como cita.</p></div>
   </div>
@@ -533,6 +566,27 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
   document.addEventListener('focusout', esconder);
   addEventListener('scroll', esconder, {passive:true});
 
+  /* --- mapa y barras de región se señalan mutuamente --- */
+  var mapa=document.querySelector('svg.mapa'), caja=document.querySelector('.norte-sur'), senalada=null;
+  function contorno(clase, region){
+    if(!mapa) return;
+    var p=region && [].filter.call(mapa.querySelectorAll('[data-region]'), function(x){ return x.dataset.region===region; })[0];
+    mapa.querySelector('.'+clase).setAttribute('d', p ? p.getAttribute('d') : '');
+  }
+  function filasDe(clase, region){
+    [].forEach.call(caja.querySelectorAll('.fila'), function(f){ f.classList.toggle(clase, !!region && f.dataset.region===region); });
+  }
+  function senalar(e){
+    var el=e.target.closest && e.target.closest('[data-region]'), r=el ? el.dataset.region : null;
+    if(r===senalada) return;
+    senalada=r; contorno('realce', r); filasDe('marcada', r);
+  }
+  caja.addEventListener('pointerover', senalar);
+  caja.addEventListener('focusin', senalar);
+  function soltar(){ senalada=null; contorno('realce', null); filasDe('marcada', null); }
+  caja.addEventListener('pointerleave', soltar);
+  caja.addEventListener('focusout', soltar);
+
   /* --- ficha completa --- */
   document.getElementById('lista').addEventListener('click', function(e){
     var b=e.target.closest('.detalle'); if(!b) return;
@@ -570,6 +624,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
       var ver = pasaChip && pasaTexto && pasaMat && pasaSel;
       f.hidden=!ver; if(ver) n++;
     });
+    contorno('elegida', sel.region); filasDe('elegida', sel.region);
     conteo.textContent = n + (n===1?' fallo':' fallos') + (n<fichas.length ? ' de '+fichas.length : '');
     vacio.hidden = n>0;
     limpiar.hidden = !(t || materia || activo!=='todo' || selects.some(function(s){return s.value;}));

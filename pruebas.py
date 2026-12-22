@@ -225,6 +225,19 @@ for texto, region in (("Terminal ATI, Antofagasta Terminal Internacional, acopio
     r = faenas.ficha({"caratulado": texto, "descripcion": ""})["region_n"]
     prueba(f"lugar: {texto[:40]} -> {region}", r == region, str(r))
 
+print("\n== mapa de regiones ==")
+GEO = json.loads(sitio.MAPA.read_text(encoding="utf-8"))
+prueba("el contorno trae las 16 regiones con el nombre del boletín",
+       set(GEO["regiones"]) == set(faenas.ORDEN_REGIONES), str(set(GEO["regiones"]) ^ set(faenas.ORDEN_REGIONES)))
+prueba("el contorno declara su datum", "SIRGAS-Chile" in GEO["sistema"])
+prueba("los tramos cortan donde dice la leyenda",
+       [sitio._tramo(n) for n in (0, 1, 5, 6, 15, 16, 30, 31, 200)] == [0, 1, 1, 2, 2, 3, 3, 4, 4])
+MAPA = sitio._svg_mapa([{"nombre": "Atacama", "n": 46}, {"nombre": "O'Higgins", "n": 1}, {"nombre": "Ñuble", "n": 0}])
+prueba("solo filtra la región que tiene fallos",
+       MAPA.count("data-filtro=") == 2 and 'data-valor="Atacama"' in MAPA and 'data-valor="Ñuble"' not in MAPA)
+prueba("escapa el apóstrofo y concuerda el singular", 'data-tip="O&#x27;Higgins · 1 fallo"' in MAPA)
+prueba("sin el contorno quedan las barras", sitio._svg_mapa([], ruta="no/existe.json") == "")
+
 print("\n== capa curada ==")
 from boletin import curado
 import tempfile
@@ -364,6 +377,7 @@ else:
     prueba("no carga recursos externos salvo tipografías", not externas, str(externas))
     prueba("las tipografías tienen alternativa local",
            "Georgia" in h and "system-ui" in h)
+    prueba("el mapa trae las 16 regiones", h.count("<path class=\"m") == 16, str(h.count("<path class=\"m")))
     prueba("el buscador tiene índice en cada ficha", h.count("data-buscar=") == n)
     prueba("los enlaces a PDF son absolutos al tribunal",
            all(u.startswith("https://") for u in re.findall(r'href="([^"]*\.pdf)"', h)))
