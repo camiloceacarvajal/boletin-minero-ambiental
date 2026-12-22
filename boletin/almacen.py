@@ -32,12 +32,31 @@ CREATE TABLE IF NOT EXISTS sentencias (
     redactor     TEXT,                   -- ministro/a que redactó (solo 3TA)
     competencia  TEXT,                   -- numeral del art. 17 Ley 20.600 (solo 3TA)
     video        TEXT,                   -- audiencia de alegatos (solo 3TA)
+    url_noticia  TEXT,                   -- nota de prensa del fallo (solo 1TA)
+    empresa      TEXT,                   -- grupo minero (boletin.faenas)
+    mineral      TEXT,                   -- cobre|litio|... separados por |
+    faena        TEXT,                   -- relaves|agua y salares|... separados por |
+    proyecto     TEXT,                   -- nombre del proyecto evaluado
+    comuna       TEXT,
+    region_n     TEXT,                   -- región normalizada, para ordenar N-S
     visto_en     TEXT DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (fuente, rol)
 );
 CREATE INDEX IF NOT EXISTS idx_fecha ON sentencias (fecha_fallo DESC);
 CREATE INDEX IF NOT EXISTS idx_pend  ON sentencias (titular) WHERE titular IS NULL;
 """
+
+
+# Columnas añadidas después de la primera versión: CREATE TABLE IF NOT EXISTS no
+# las agrega a una base que ya existe, así que se suman a mano.
+NUEVAS = ("url_noticia", "empresa", "mineral", "faena", "proyecto", "comuna", "region_n")
+
+
+def _migrar(con):
+    tiene = {r[1] for r in con.execute("PRAGMA table_info(sentencias)")}
+    for col in NUEVAS:
+        if col not in tiene:
+            con.execute(f"ALTER TABLE sentencias ADD COLUMN {col} TEXT")
 
 
 @contextmanager
@@ -47,6 +66,7 @@ def abrir(ruta="boletin.db", timeout=30):
     con = sqlite3.connect(ruta, timeout=timeout)
     con.row_factory = sqlite3.Row
     con.executescript(ESQUEMA)
+    _migrar(con)
     try:
         yield con
         con.commit()
@@ -60,14 +80,14 @@ def guardar(con, reg):
         """INSERT OR IGNORE INTO sentencias
            (fuente, rol, materia, caratulado, descripcion, region,
             fecha_fallo, resuelve, url_pdf, url_expediente, titular, resumen,
-            redactor, competencia, video)
+            redactor, competencia, video, url_noticia)
            VALUES (:fuente, :rol, :materia, :caratulado, :descripcion, :region,
                    :fecha_fallo, :resuelve, :url_pdf, :url_expediente,
-                   :titular, :resumen, :redactor, :competencia, :video)""",
+                   :titular, :resumen, :redactor, :competencia, :video, :url_noticia)""",
         {k: reg.get(k) for k in (
             "fuente", "rol", "materia", "caratulado", "descripcion", "region",
             "fecha_fallo", "resuelve", "url_pdf", "url_expediente",
-            "titular", "resumen", "redactor", "competencia", "video")},
+            "titular", "resumen", "redactor", "competencia", "video", "url_noticia")},
     )
     return cur.rowcount > 0
 

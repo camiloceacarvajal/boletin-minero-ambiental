@@ -9,18 +9,19 @@
 
 Ingesta, clasifica, indexa y publica las sentencias de los tres tribunales
 ambientales de Chile sobre faenas, concesiones y proyectos mineros.
-**110 fallos, todos con doctrina y resumen redactados.** Se actualiza solo cada
-lunes.
+**145 fallos mineros, de 974 sentencias revisadas**, cada uno con su empresa,
+mineral, región y tema minero. Se actualiza solo cada día.
 
 ![El boletín generado](docs/boletin.png)
 
 | | |
 |---|---|
 | Fuentes | 1.º T.A. Antofagasta · 2.º T.A. Santiago · 3.º T.A. Valdivia |
-| Base | 760 sentencias, 110 clasificadas como mineras |
-| Salida | una página HTML autocontenida, con buscador y filtros, sin dependencias |
+| Base | 974 sentencias (2014–2026), 145 clasificadas como mineras |
+| Detalle minero | 57 grupos mineros, mineral, faena o proyecto, región ordenada de norte a sur, tema del conflicto |
+| Salida | portada + boletín con seis gráficos que filtran las fichas, y reporte imprimible; sin dependencias |
 | Coste | **cero**: ni API de pago ni servidor. GitHub Pages + Actions |
-| Pruebas | 90, más validación del dato curado en cada `push` |
+| Pruebas | 101, más validación del dato curado en cada `push` |
 
 Mismo modelo de producto que [La Quinta Sala](https://laquintasala.cl) —boletín
 de jurisprudencia por suscripción—, resuelto en Python y sin modelo de lenguaje
@@ -34,24 +35,26 @@ solo sin servidor ni base de datos:
 | | Qué es | Dónde vive |
 |---|---|---|
 | **Raspado** | rol, carátula, fecha, región, enlaces | se vuelve a pedir al tribunal en cada corrida; copia de respaldo en `datos/raspado/` |
-| **Curado** | doctrina y resumen redactados, normas y artículos extraídos del PDF, rastro de la Corte Suprema | versionado en `datos/curado.json` |
+| **Curado** | doctrina y resumen redactados, normas y artículos extraídos del PDF, la empresa, el mineral y el tema que solo dice el PDF, rastro de la Corte Suprema | versionado en `datos/curado.json` |
 
-Cada lunes, GitHub Actions raspa los tres listados, vuelca encima la capa curada,
-clasifica, indexa y despliega en Pages. Tarda **38 segundos** y no descarga ni un
-PDF, porque todo lo que sale de ellos ya está en el curado. Si un tribunal no
+Cada día, GitHub Actions raspa los tres tribunales, vuelca encima la capa curada,
+clasifica, indexa y despliega en Pages. No descarga ni un PDF, porque todo lo que
+sale de ellos ya está en el curado: `indexar` solo recalcula normas y artículos
+cuando tiene el texto íntegro delante, y si no lo tiene deja intacto lo curado. Si un tribunal no
 responde —el 1.º T.A. bloquea las IP de integración continua—, se publica su
 último listado bueno y el registro queda con un aviso.
 
 Si aparece una causa minera nueva sin doctrina, la corrida lo anuncia con un
 `::warning::` y se redacta a mano; el resto del sitio se publica igual.
 
-## Tres problemas que hubo que resolver
+## Cuatro problemas que hubo que resolver
 
 **La fuente de la Corte Suprema está cerrada.** `juris.pjud.cl` tiene
 `Disallow: /` para todo agente y su buscador va tras reCAPTCHA. En vez de
 forzarlo, el proyecto se apoya en los tribunales ambientales, que publican
-abierto — y recupera rastro de la Corte por la puerta lateral: 28 de las 109
-causas llevan el rol de casación o el fallo completo anexado al PDF del tribunal.
+abierto — y recupera rastro de la Corte por la puerta lateral: 34 de las 145
+causas llevan el rol de casación, el fallo completo anexado al PDF del tribunal o
+la nota de prensa del 1.º T.A. sobre lo que resolvió la Corte.
 
 **Cada tribunal publica una cosa distinta.** El 1.º T.A. redacta titular y
 resumen en su sala de prensa; el 2.º publica el resultado y el PDF; el 3.º es el
@@ -64,6 +67,12 @@ nunca mezclado con el dato oficial.
 pero pasar las 140 páginas de cada uno a 200 ppp toma diez minutos por sentencia.
 Rasterizar solo las puntas —doce páginas del principio y ocho del final, donde
 viven los VISTOS y lo resolutivo— lo baja a 51 segundos sin perder nada útil.
+
+**El índice de normas se borraba en cada publicación.** `indexar` recalculaba
+normas y artículos aunque no tuviera el PDF, y en CI nunca lo tiene: el sitio
+publicado salía con cero normas indexadas. Ahora un campo solo se recalcula si
+está el texto íntegro, y el rastro de la Corte se combina (`normas.mejor_cs`) en
+vez de pisarse. Hay una prueba que falla si vuelve a pasar.
 
 ## Todo de una vez
 
@@ -79,27 +88,42 @@ Salida: `publico/veta.html` (el boletín) y `publico/reporte-*.html` (imprimible
 ```bash
 python3 cli.py ingestar --fuente 1ta   # Primer T.A. (Antofagasta): el norte minero
 python3 cli.py ingestar --fuente 2ta   # Segundo T.A. (Santiago)
+python3 cli.py ingestar --fuente 3ta   # Tercer T.A. (Valdivia): seis listados
+python3 cli.py importar                # vuelca la capa curada
 python3 cli.py clasificar              # marca lo minero
-python3 cli.py indexar                 # normas citadas, artículos, sub-materia
+python3 cli.py indexar                 # normas, artículos, empresa, mineral, región
 python3 cli.py bajar --minero --n 120  # descarga los PDF de las mineras
 python3 cli.py extraer                 # PDF -> texto
 python3 cli.py ocr --minero --n 40     # rescata los escaneados (2013-2019)
 python3 cli.py preparar --auto         # titular desde la tabla de contenidos
-python3 cli.py veta                    # publica el boletín
+python3 cli.py sitio                   # portada + boletín + reporte en publico/
 python3 cli.py reportar --dias 7       # reporte del periodo
 ```
 
 Cada paso es idempotente: se puede cortar y retomar sin duplicar nada.
 
-## Las dos fuentes, y por qué estas
+## Las tres fuentes, y por qué estas
 
-| | Aporta | Cobertura |
-|---|---|---|
-| **1.º T.A.** Antofagasta (`1ta`) | Titular y resumen **ya redactados por el tribunal** en su sala de prensa | 45% minero |
-| **2.º T.A.** Santiago (`2ta`) | Tabla estructurada, resultado publicado y PDF íntegro | 17% minero |
-| **3.º T.A.** Valdivia (`3ta`) | **Ministro redactor**, competencia del art. 17 y vídeo de los alegatos | 2% minero |
+| | Aporta | Sentencias | Mineras |
+|---|---|---|---|
+| **1.º T.A.** Antofagasta (`1ta`) | Titular y resumen **ya redactados por el tribunal** en su sala de prensa | 130 | 58 (45 %) |
+| **2.º T.A.** Santiago (`2ta`) | Tabla estructurada, resultado publicado y PDF íntegro | 455 | 77 (17 %) |
+| **3.º T.A.** Valdivia (`3ta`) | **Ministro redactor**, competencia del art. 17 y vídeo de los alegatos | 391 | 9 (2 %) |
 
-El 3.º T.A. aporta poco volumen minero —Valdivia es forestal y acuícola— pero es
+El 1.º T.A. no tiene listado de sentencias: se lee el archivo completo de su sala
+de prensa por la API pública de WordPress (`/wp-json/wp/v2/posts`, más de 1.600
+noticias desde 2014), se quedan las que informan un fallo y se agrupan por rol.
+El rol sale del texto de la noticia. Las más antiguas no lo traen: se recuperó a
+mano cruzando partes, proyecto y fechas con los avisos y audiencias del propio
+tribunal, y `datos/roles_1ta.json` guarda en qué noticias se apoya cada uno. Las
+pocas que siguen sin rol se muestran como «s/rol». El enlace al expediente apunta a su portal judicial; el sistema
+de tramitación en sí no se raspa.
+
+Del 3.º T.A. se leen seis listados: reclamaciones, demandas por daño ambiental,
+solicitudes y consultas de la SMA, conciliaciones e inadmisibilidades.
+
+El 3.º T.A. aporta poco volumen minero —Valdivia es forestal y acuícola, y lo
+suyo son canteras y áridos— pero es
 el único que publica quién redactó cada fallo. A cambio no publica el resultado:
 se deduce de la parte resolutiva del PDF (`controversias.resultado`, 98% de
 acierto medido contra los 50 casos donde el 2.º T.A. sí lo publica) y se muestra
@@ -107,6 +131,32 @@ marcado como inferido, nunca mezclado con el dato oficial.
 
 `juris.pjud.cl` (Corte Suprema) queda fuera: su `robots.txt` es `Disallow: /`
 para todo agente y el buscador va tras reCAPTCHA.
+
+## El detalle minero
+
+`boletin/faenas.py` lee la carátula, el titular y el resumen de cada fallo
+minero, y con reglas, sin modelo de lenguaje, saca:
+
+- **Empresa o grupo**: unos 30 grupos con sus filiales y faenas (Maricunga y
+  La Coipa → Kinross; Alcaparrosa → Lundin; Dominga → Andes Iron…), y si no
+  calza ninguno, la razón social que aparezca en la carátula.
+- **Mineral**: cobre, oro, litio, hierro, áridos… del texto, o el de la
+  empresa cuando el texto no lo dice.
+- **Tema minero**: relaves, agua y salares, rajo, fundición, exploración,
+  cierre, transporte, áridos, pueblos indígenas, glaciares, flora y fauna,
+  patrimonio.
+- **Región y comuna**, normalizadas a las 16 regiones y ordenadas por latitud,
+  y el **proyecto** cuando el tribunal lo nombra entre comillas.
+
+Con eso el boletín abre con un panorama: fallos por año según el resultado, de
+norte a sur, por mineral, por tema, las empresas más litigadas y las normas más
+citadas. Cada barra filtra las fichas, y cada gráfico tiene su vista de tabla.
+
+El de las regiones lleva además un mapa que filtra igual que las barras. El
+contorno, `datos/regiones.json`, sale de la División Político Administrativa 2023
+de SUBDERE (escala 1:50.000, SIRGAS-Chile), simplificada con una tolerancia de
+3,5 km por `herramientas/mapa_regiones.py`. Es esquemático: no sirve para medir ni
+tiene valor legal, y no dibuja las islas oceánicas ni el Territorio Chileno Antártico.
 
 ## Cómo se redacta el titular, sin pagar
 
@@ -124,14 +174,17 @@ para todo agente y el buscador va tras reCAPTCHA.
 python3 pruebas.py
 ```
 
-47 pruebas: clasificador minero (18 casos), normalización de PDF, extracción de
-la tabla de contenidos, idempotencia del almacén, integridad de la base real y
-la página generada (temas, recursos externos, índice de búsqueda).
+101 pruebas: clasificador minero (con falsos positivos reales como «Edificio
+Centinela»), normas y artículos con su ley, rastro de la Corte Suprema,
+normalización de PDF, tabla de contenidos, idempotencia del almacén, integridad
+de la base real (que el índice de normas sobreviva sin PDF, que las mineras
+traigan empresa y región) y la página generada. En un checkout limpio, sin base,
+corren solo las unitarias.
 
 ## Añadir un tribunal
 
 Una función en `boletin/fuentes.py` que rinda dicts con las claves de
-`almacen.ESQUEMA`, registrada en `FUENTES`. El 3.º T.A. (Valdivia) es el siguiente.
+`almacen.ESQUEMA`, registrada en `FUENTES`, y su respaldo en `datos/raspado/`.
 
 ## Comparación con La Quinta Sala (su reporte N° 47)
 
@@ -141,20 +194,23 @@ iframe en `/reporte-semanal/`, con 88 sentencias de una semana. Campos: `sala`,
 
 | | La Quinta Sala | La Veta |
 |---|---|---|
-| Sentencias | 88 (una semana) | 109 (2013-2026) |
-| Doctrina de una línea | 88/88 | **109/109** |
-| Resumen | 88/88 | **109/109** |
-| Rol de la causa | **no** | 109 |
-| Fecha del fallo | solo el rango semanal | 108 |
-| Región | **no** | 95 |
-| Enlace a la sentencia | **no** | 73 |
-| Enlace al expediente | **no** | 65 |
-| Normas citadas | a mano | del texto íntegro (41) |
-| Artículos indexados | **no** | 62 |
-| Rastro de la Corte Suprema | **no** | 28 |
-| Ministro redactor | **no** | 4 (solo 3.º T.A.) |
-| Vídeo de los alegatos | **no** | 3 |
-| Filtros | sala, resultado | tribunal, resultado, PDF, Corte Suprema, 9 materias |
+| Sentencias | 88 (una semana) | 145 mineras (2014-2026) |
+| Doctrina de una línea | 88/88 | 138/145 |
+| Resumen | 88/88 | 138/145 |
+| Rol de la causa | **no** | 119 (26 noticias antiguas del 1.º T.A. no lo traen) |
+| Fecha del fallo | solo el rango semanal | 144 |
+| Región | **no** | 134 |
+| Empresa o grupo minero | **no** | 127 |
+| Mineral | **no** | 116 |
+| Enlace a la sentencia | **no** | 80 |
+| Enlace al expediente | **no** | 101 |
+| Normas citadas | a mano | del texto íntegro (40) |
+| Artículos indexados | **no** | 61 |
+| Rastro de la Corte Suprema | **no** | 34 |
+| Ministro redactor | **no** | 8 (solo 3.º T.A.) |
+| Vídeo de los alegatos | **no** | 4 |
+| Gráficos | **no** | 6, que filtran las fichas |
+| Filtros | sala, resultado | tribunal, resultado, PDF, Corte Suprema, región, mineral, empresa, tema, año, 9 materias |
 
 **Dónde les ganamos: trazabilidad.** Ellos publican doctrina sin rol, sin fecha
 individual, sin región y sin enlace al fallo — hay que creerles. Cada ficha nuestra
@@ -164,9 +220,10 @@ qué fallos aplican el art. 17 N° 8 de la Ley 20.600 y obtener la respuesta.
 
 **Dónde nos ganan: la profundidad del texto, y quién lo firma.**
 
-La cobertura ya está pareja —109 de 109 con doctrina y resumen redactados leyendo
-la parte resolutiva de cada fallo, no sacados de la tabla de contenidos—. Lo que
-sigue sin estar parejo es el fondo:
+La cobertura está casi pareja —138 de 145 con doctrina y resumen redactados
+leyendo la parte resolutiva de cada fallo; las 7 que faltan son causas recién
+incorporadas, que se muestran con su carátula y la marca «Doctrina pendiente»—.
+Lo que sigue sin estar parejo es el fondo:
 
 - Sus resúmenes promedian **740 caracteres**; los nuestros, **407**. Casi la mitad.
   Los suyos explican el razonamiento; los nuestros dicen qué se discutió y cómo
@@ -177,9 +234,9 @@ sigue sin estar parejo es el fondo:
   resolutivo y no inventan, pero antes de que alguien litigue con esto delante,
   un abogado tiene que revisarlas.
 
-Eso no lo cierra más código. Lo que sí cierra el código es el otro hueco: 36 de
-las 109 causas no publican PDF —solo enlace al expediente electrónico—, y por eso
-el índice de normas llega a 41 y no a 109.
+Eso no lo cierra más código. Lo que sí cierra el código es el otro hueco: 65 de
+las 145 causas no publican PDF —solo enlace al expediente o la noticia—, y por eso
+el índice de normas llega a 40 y no a 145.
 
 ## PDF escaneados
 
@@ -188,16 +245,17 @@ texto. `extraer` los detecta y los marca `estado_texto='escaneado'` en vez de
 guardar una cadena vacía; `ocr` los rescata con tesseract en español. Es lento
 (1-3 s por página), así que va como paso aparte y opcional.
 
-## Dónde quedó (11 de septiembre de 2026)
+## Dónde quedó (18 de diciembre de 2026)
 
-**109 sentencias mineras, todas con doctrina y resumen redactados.**
+**145 sentencias mineras de 974 en la base, 138 con doctrina y resumen redactados.**
 
 | | |
 |---|---|
-| doctrina + resumen | 109 / 109 |
-| texto íntegro | 70 |
-| rastro de la Corte Suprema | 28 |
+| doctrina + resumen | 138 / 145 |
+| con empresa / mineral / región | 127 / 116 / 134 |
+| texto íntegro | 72 |
+| rastro de la Corte Suprema | 34 |
 | artículos indexados | 61 |
-| con vídeo de alegatos | 2 |
+| con vídeo de alegatos | 4 |
 
-Tres tribunales, 745 sentencias en la base. `pruebas.py`: 90 pruebas.
+Tres tribunales, 974 sentencias en la base. `pruebas.py`: 101 pruebas.

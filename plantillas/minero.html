@@ -1,248 +1,613 @@
 <!doctype html>
+<html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ titulo }}</title>
+<meta name="description" content="{{ bajada }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#faf8f5; --panel:#fff; --tinta:#1c1917; --suave:#78716c; --tenue:#a8a29e;
-  --linea:#e7e2db; --cobre:#b45309; --cobre-suave:#fef3e2;
-  --verde:#15803d; --verde-bg:#dcfce7; --rojo:#b91c1c; --rojo-bg:#fee2e2;
-  --azul:#1d4ed8; --azul-bg:#dbeafe; --sombra:0 1px 2px rgba(28,25,23,.06),0 8px 24px -12px rgba(28,25,23,.12);
+  --bg:#f7f4ef; --panel:#fff; --tinta:#1c1917; --suave:#6b6460; --tenue:#8f8782;
+  --linea:#e7e0d7; --cobre:#b45309; --cobre-suave:#fdf0de; --cobre-fuerte:#92400e;
+  --s-acoge:#257de0; --s-rechaza:#ec4647; --s-otro:#00b894;
+  --barra:#b45309; --pista:#f1ebe3; --rejilla:#ece6de; --eje-base:#c9c0b6;
+  --m0:#ebe6df; --m1:#e6a866; --m2:#cf7524; --m3:#a04708; --m4:#5a2409;
+  --sombra:0 1px 2px rgba(28,25,23,.05),0 10px 30px -14px rgba(28,25,23,.16);
+  --veta-a:#7c2d12; --veta-b:#b45309;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --bg:#14110f; --panel:#1c1917; --tinta:#f5f1ec; --suave:#a8a29e; --tenue:#78716c;
-  --linea:#2c2724; --cobre:#f59e0b; --cobre-suave:#3a2a12;
-  --verde:#4ade80; --verde-bg:#14321f; --rojo:#f87171; --rojo-bg:#3a1a1a;
-  --azul:#93c5fd; --azul-bg:#17253f; --sombra:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+  --bg:#12100e; --panel:#1c1917; --tinta:#f5f1ec; --suave:#b3aba4; --tenue:#8a827b;
+  --linea:#2e2925; --cobre:#f59e0b; --cobre-suave:#3a2a12; --cobre-fuerte:#fbbf24;
+  --s-acoge:#338ced; --s-rechaza:#eb6263; --s-otro:#00a888;
+  --barra:#f59e0b; --pista:#26211d; --rejilla:#2a2521; --eje-base:#4a433e;
+  --m0:#322c27; --m1:#6b4313; --m2:#a86a12; --m3:#e59512; --m4:#fcd88a;
+  --sombra:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7);
+  --veta-a:#1c1410; --veta-b:#3a2412;
 }}
 :root[data-theme=dark]{
-  --bg:#14110f; --panel:#1c1917; --tinta:#f5f1ec; --suave:#a8a29e; --tenue:#78716c;
-  --linea:#2c2724; --cobre:#f59e0b; --cobre-suave:#3a2a12;
-  --verde:#4ade80; --verde-bg:#14321f; --rojo:#f87171; --rojo-bg:#3a1a1a;
-  --azul:#93c5fd; --azul-bg:#17253f; --sombra:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+  --bg:#12100e; --panel:#1c1917; --tinta:#f5f1ec; --suave:#b3aba4; --tenue:#8a827b;
+  --linea:#2e2925; --cobre:#f59e0b; --cobre-suave:#3a2a12; --cobre-fuerte:#fbbf24;
+  --s-acoge:#338ced; --s-rechaza:#eb6263; --s-otro:#00a888;
+  --barra:#f59e0b; --pista:#26211d; --rejilla:#2a2521; --eje-base:#4a433e;
+  --m0:#322c27; --m1:#6b4313; --m2:#a86a12; --m3:#e59512; --m4:#fcd88a;
+  --sombra:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7);
+  --veta-a:#1c1410; --veta-b:#3a2412;
 }
 *{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1rem}
 body{margin:0;background:var(--bg);color:var(--tinta);
-     font:16px/1.6 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-.caja{max-width:64rem;margin:0 auto;padding:0 1.25rem 5rem}
+     font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.caja{max-width:72rem;margin:0 auto;padding:0 1.25rem 4rem}
+a{color:var(--cobre)}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:2px solid var(--cobre);outline-offset:2px}
 
 /* ---------- cabecera ---------- */
-header{padding:3.5rem 0 2rem;position:relative}
-.marca{display:flex;align-items:center;gap:.6rem;margin-bottom:1.4rem}
-.veta{width:2.1rem;height:2.1rem;flex:none}
-h1{font-family:Fraunces,Georgia,serif;font-size:clamp(2rem,5vw,2.9rem);
-   font-weight:600;line-height:1.05;letter-spacing:-.02em;margin:0}
-h1 em{font-style:normal;color:var(--cobre)}
-.bajada{color:var(--suave);font-size:1.02rem;margin:.7rem 0 0;max-width:38rem}
-.tema{position:absolute;top:3.5rem;right:0;background:var(--panel);color:var(--suave);
-      border:1px solid var(--linea);border-radius:999px;width:2.4rem;height:2.4rem;
-      cursor:pointer;font-size:1rem;display:grid;place-items:center;transition:.15s}
+.cab{display:flex;align-items:center;gap:1rem;padding:1.1rem 0}
+.marca{display:flex;align-items:center;gap:.55rem;text-decoration:none;color:var(--tinta)}
+.marca svg{width:1.9rem;height:1.9rem;flex:none}
+.marca strong{font-family:Fraunces,Georgia,serif;font-size:1rem;letter-spacing:.08em}
+nav{display:flex;gap:1.2rem;margin-left:auto;font-size:.86rem}
+nav a{color:var(--suave);text-decoration:none;font-weight:500}
+nav a:hover{color:var(--cobre)}
+.tema{background:var(--panel);color:var(--suave);border:1px solid var(--linea);border-radius:999px;
+      width:2.3rem;height:2.3rem;cursor:pointer;font-size:1rem;display:grid;place-items:center;flex:none}
 .tema:hover{color:var(--cobre);border-color:var(--cobre)}
+@media (max-width:640px){nav{display:none}.tema{margin-left:auto}}
 
-/* ---------- cifras ---------- */
-.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));
-        gap:.75rem;margin:2rem 0 2.5rem}
-.cifra{background:var(--panel);border:1px solid var(--linea);border-radius:10px;
-       padding:.9rem 1rem;box-shadow:var(--sombra)}
-.cifra b{display:block;font-family:Fraunces,serif;font-size:1.75rem;font-weight:600;
-         line-height:1;letter-spacing:-.02em}
-.cifra span{display:block;font-size:.72rem;color:var(--tenue);text-transform:uppercase;
-            letter-spacing:.09em;margin-top:.4rem}
-.cifra.acento b{color:var(--cobre)}
+/* ---------- héroe ---------- */
+.heroe{position:relative;overflow:hidden;border-radius:20px;padding:3rem 2.5rem 2.4rem;margin:.4rem 0 1.4rem;
+       background:radial-gradient(120% 90% at 100% 0%,var(--veta-b) 0%,transparent 55%),
+                  linear-gradient(135deg,var(--veta-a),#1c1917 70%);color:#fdf8f1;
+       display:grid;grid-template-columns:1.35fr 1fr;gap:2.5rem;align-items:end}
+.heroe::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='300' viewBox='0 0 600 300'%3E%3Cpath d='M-20 210 C80 170 140 240 240 190 S400 120 470 150 S580 90 640 60' fill='none' stroke='%23f59e0b' stroke-width='1.4'/%3E%3Cpath d='M-20 240 C90 205 150 265 260 222 S410 160 480 186 S590 130 640 104' fill='none' stroke='%23fbbf24' stroke-width='.8'/%3E%3Cpath d='M-20 180 C70 150 150 205 230 165 S390 95 460 118 S570 60 640 28' fill='none' stroke='%23fde68a' stroke-width='.5'/%3E%3C/svg%3E") right bottom/cover no-repeat}
+.heroe>*{position:relative;z-index:1}
+.sobre{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:#fcd9a8;margin:0 0 .9rem;font-weight:600}
+.heroe h1{font-family:Fraunces,Georgia,serif;font-size:clamp(2.1rem,5vw,3.3rem);font-weight:600;
+          line-height:1.03;letter-spacing:-.025em;margin:0}
+.heroe h1 em{font-style:normal;color:#fbbf24}
+.heroe .bajada{color:#eadfd3;font-size:1.02rem;margin:1rem 0 1.5rem;max-width:36rem}
+.cta{display:flex;gap:.6rem;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.4rem;background:#fbbf24;color:#1c1917;font-weight:600;
+     font-size:.9rem;padding:.62rem 1.05rem;border-radius:999px;text-decoration:none;transition:.15s}
+.btn:hover{background:#fde68a}
+.btn.sec{background:transparent;color:#fdf8f1;border:1px solid rgba(253,248,241,.35)}
+.btn.sec:hover{border-color:#fbbf24;color:#fbbf24}
+.cifra-heroe{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;
+             padding:1.4rem 1.5rem;backdrop-filter:blur(4px)}
+.cifra-heroe b{display:block;font-size:clamp(3.4rem,8vw,4.6rem);font-weight:700;line-height:.95;letter-spacing:-.04em}
+.cifra-heroe .qe{display:block;font-size:1rem;font-weight:600;margin-top:.3rem}
+.cifra-heroe small{display:block;color:#d9cbbd;font-size:.8rem;margin-top:.15rem}
+.segbar{display:flex;gap:2px;height:28px;margin:1.1rem 0 .55rem;border-radius:4px;overflow:hidden}
+.segbar span{display:flex;align-items:center;padding-left:.45rem;font-size:.74rem;font-weight:600;color:#fff;
+             border-radius:4px;min-width:0;white-space:nowrap}
+.leyenda{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.76rem;color:inherit}
+.leyenda i,.pt{display:inline-block;width:.62rem;height:.62rem;border-radius:3px;margin-right:.35rem;vertical-align:-.04rem}
+.s-acoge{background:var(--s-acoge);fill:var(--s-acoge)}
+.s-rechaza{background:var(--s-rechaza);fill:var(--s-rechaza)}
+.s-otro{background:var(--s-otro);fill:var(--s-otro)}
+.heroe .leyenda{color:#eadfd3}
+@media (max-width:820px){.heroe{grid-template-columns:1fr;padding:2.2rem 1.4rem 1.6rem;gap:1.6rem}}
+
+/* ---------- mosaicos de cifras ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr));gap:.75rem;margin:0 0 2.6rem}
+.tile{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:.95rem 1.05rem;box-shadow:var(--sombra)}
+.tile b{display:block;font-size:1.7rem;font-weight:700;line-height:1;letter-spacing:-.02em}
+.tile span{display:block;font-size:.78rem;color:var(--suave);margin-top:.4rem}
+.tile small{display:block;font-size:.72rem;color:var(--tenue);margin-top:.15rem}
+
+/* ---------- secciones ---------- */
+h2{font-family:Fraunces,Georgia,serif;font-size:clamp(1.55rem,3vw,2rem);font-weight:600;letter-spacing:-.02em;
+   margin:0 0 .3rem}
+.intro{color:var(--suave);margin:0 0 1.4rem;max-width:44rem;font-size:.95rem}
+section{margin-bottom:3rem}
+
+/* ---------- panorama ---------- */
+.mosaico{display:grid;grid-template-columns:repeat(6,1fr);gap:1rem}
+.tarjeta{background:var(--panel);border:1px solid var(--linea);border-radius:14px;padding:1.2rem 1.3rem 1rem;
+         box-shadow:var(--sombra);grid-column:span 3;min-width:0}
+.tarjeta.ancha{grid-column:span 6}
+.tarjeta.alta{grid-row:span 2}
+.tarjeta.tercio{grid-column:span 2}
+@media (max-width:900px){.tarjeta,.tarjeta.tercio{grid-column:span 6}.tarjeta.alta{grid-row:auto}}
+.tarjeta h3{font-size:1rem;font-weight:600;margin:0;letter-spacing:-.005em}
+.tarjeta .sub{font-size:.8rem;color:var(--suave);margin:.15rem 0 .9rem}
+.tarjeta .leyenda{color:var(--suave);margin:-.4rem 0 .6rem}
+svg.g-col{width:100%;height:auto;display:block;overflow:visible}
+.g-col .rej{stroke:var(--rejilla);stroke-width:1}
+.g-col .base{stroke:var(--eje-base);stroke-width:1}
+.g-col .eje{fill:var(--tenue);font-size:11px;font-variant-numeric:tabular-nums}
+.g-col .cifra-col{fill:var(--tinta);font-size:11.5px;font-weight:600}
+.g-col .hit{fill:transparent}
+.g-col .col{cursor:pointer;outline:none}
+.g-col .col:hover path,.g-col .col:hover rect:not(.hit),
+.g-col .col:focus-visible path,.g-col .col:focus-visible rect:not(.hit){filter:brightness(1.12)}
+.g-col .col:focus-visible .hit{fill:var(--cobre-suave)}
+
+.barras{display:flex;flex-direction:column;gap:.18rem}
+.fila{display:grid;grid-template-columns:minmax(6.5rem,40%) 1fr 2.2rem;align-items:center;gap:.6rem;
+      background:none;border:0;padding:.24rem .35rem;margin:0 -.35rem;border-radius:7px;cursor:pointer;
+      font:inherit;color:inherit;text-align:left;transition:background .12s}
+.fila:hover,.fila:focus-visible{background:var(--cobre-suave)}
+.fila.cero{cursor:default;opacity:.55}
+.fila.cero:hover{background:none}
+.fila .fn{font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fila .fn small{color:var(--tenue);font-size:.7rem;font-variant-numeric:tabular-nums;margin-right:.35rem}
+.pista{height:14px;display:flex;gap:2px}
+.barra{height:14px;background:var(--barra);border-radius:0 4px 4px 0;min-width:2px}
+.pista .seg{height:14px;min-width:2px}
+.pista .seg:last-child{border-radius:0 4px 4px 0}
+.fila .num{font-size:.8rem;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.norte-sur .cuerpo{display:grid;grid-template-columns:minmax(0,7.4rem) minmax(0,1fr);gap:1.2rem;align-items:start}
+.norte-sur .fila{grid-template-columns:9.7rem 1fr 1.6rem;gap:.45rem}
+@media (max-width:560px){
+  .norte-sur .cuerpo{grid-template-columns:5.2rem minmax(0,1fr);gap:.8rem}
+  .norte-sur .fila{grid-template-columns:minmax(0,1fr) 2.2rem 1.5rem;gap:.35rem}
+  .norte-sur .fn small{display:none}
+}
+.norte-sur .solo{grid-template-columns:minmax(0,1fr)}
+svg.mapa{width:100%;height:auto;display:block;overflow:visible}
+.mapa path{stroke:var(--panel);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.mapa .m0{fill:var(--m0);stroke:var(--eje-base)}
+.mapa .m1{fill:var(--m1)}.mapa .m2{fill:var(--m2)}.mapa .m3{fill:var(--m3)}.mapa .m4{fill:var(--m4)}
+.mapa [data-filtro]{cursor:pointer}
+.mapa .realce,.mapa .elegida{fill:none;stroke:var(--tinta);stroke-width:1.6;pointer-events:none}
+.mapa .elegida{stroke:var(--cobre);stroke-width:2.4}
+.fila.marcada,.fila.elegida{background:var(--cobre-suave)}
+.fila.elegida .fn{font-weight:600}
+.tramos{display:flex;flex-wrap:wrap;gap:.25rem .75rem;font-size:.72rem;color:var(--suave);margin:.7rem 0 0}
+.tramos i{display:inline-block;width:.72rem;height:.72rem;border-radius:3px;margin-right:.3rem;vertical-align:-.08rem}
+.tramos .t0{background:var(--m0);box-shadow:inset 0 0 0 1px var(--eje-base)}
+.tramos .t1{background:var(--m1)}.tramos .t2{background:var(--m2)}.tramos .t3{background:var(--m3)}.tramos .t4{background:var(--m4)}
+.rumbo{display:flex;justify-content:space-between;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;
+       color:var(--tenue);margin:0 0 .35rem}
+.nota{font-size:.74rem;color:var(--tenue);margin:.6rem 0 0}
+details.tabla{margin-top:.8rem;font-size:.78rem}
+details.tabla summary{cursor:pointer;color:var(--tenue);font-weight:500;width:max-content}
+details.tabla summary:hover{color:var(--cobre)}
+details.tabla table{border-collapse:collapse;width:100%;margin-top:.5rem;font-variant-numeric:tabular-nums}
+details.tabla th,details.tabla td{border-bottom:1px solid var(--linea);padding:.28rem .4rem;text-align:right}
+details.tabla th:first-child,details.tabla td:first-child{text-align:left}
+details.tabla th{color:var(--suave);font-weight:600}
 
 /* ---------- filtros ---------- */
-.filtros{position:sticky;top:0;z-index:10;background:var(--bg);
-         padding:.9rem 0;border-bottom:1px solid var(--linea);margin-bottom:.5rem}
-.buscador{width:100%;padding:.7rem .95rem;border:1px solid var(--linea);border-radius:9px;
-          background:var(--panel);color:var(--tinta);font:inherit;font-size:.92rem;
-          margin-bottom:.7rem;transition:.15s}
+.filtros{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);
+         backdrop-filter:blur(8px);padding:.9rem 0 .7rem;border-bottom:1px solid var(--linea);margin-bottom:.6rem}
+/* En el celular los filtros ocupan media pantalla: ahí no se fijan. */
+@media (max-width:720px){.filtros{position:static;backdrop-filter:none;background:none}.selects select{max-width:none;flex:1 1 9rem}}
+.buscador{width:100%;padding:.72rem 1rem .72rem 2.4rem;border:1px solid var(--linea);border-radius:10px;
+          background:var(--panel) no-repeat .85rem 50%/1rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f8782' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+          color:var(--tinta);font:inherit;font-size:.92rem;margin-bottom:.65rem}
 .buscador:focus{outline:none;border-color:var(--cobre);box-shadow:0 0 0 3px var(--cobre-suave)}
 .chips{display:flex;gap:.4rem;flex-wrap:wrap}
-.chip{background:var(--panel);border:1px solid var(--linea);color:var(--suave);
-      border-radius:999px;padding:.32rem .8rem;font-size:.78rem;font-weight:500;
-      cursor:pointer;transition:.15s;white-space:nowrap}
+.chip{background:var(--panel);border:1px solid var(--linea);color:var(--suave);border-radius:999px;
+      padding:.3rem .78rem;font-size:.78rem;font-weight:500;cursor:pointer;transition:.15s;white-space:nowrap;font-family:inherit}
 .chip:hover{border-color:var(--cobre);color:var(--cobre)}
 .chip[aria-pressed=true]{background:var(--cobre);border-color:var(--cobre);color:#fff}
-:root[data-theme=dark] .chip[aria-pressed=true],
+:root[data-theme=dark] .chip[aria-pressed=true]{color:#1c1917}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip[aria-pressed=true]{color:#1c1917}}
-.conteo{color:var(--tenue);font-size:.78rem;padding:.75rem 0 .25rem}
+.selects{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.55rem}
+.selects select{appearance:none;background:var(--panel) no-repeat right .6rem center/.7rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%238f8782' stroke-width='1.6'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");
+  border:1px solid var(--linea);border-radius:8px;color:var(--tinta);font:inherit;font-size:.8rem;padding:.38rem 1.8rem .38rem .7rem;
+  max-width:14rem;cursor:pointer}
+.selects select.activo{border-color:var(--cobre);background-color:var(--cobre-suave)}
+.estado{display:flex;align-items:center;gap:.8rem;color:var(--tenue);font-size:.8rem;padding:.7rem 0 .3rem}
+.limpiar{background:none;border:0;color:var(--cobre);font:inherit;font-size:.8rem;font-weight:500;cursor:pointer;padding:0}
+.limpiar:hover{text-decoration:underline}
 
 /* ---------- fichas ---------- */
-article{background:var(--panel);border:1px solid var(--linea);border-radius:12px;
-        padding:1.15rem 1.3rem;margin-bottom:.7rem;box-shadow:var(--sombra);
+article{position:relative;background:var(--panel);border:1px solid var(--linea);border-radius:14px;
+        padding:1.15rem 1.35rem 1.05rem 1.6rem;margin-bottom:.75rem;box-shadow:var(--sombra);
         transition:transform .15s,border-color .15s}
+article::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--linea)}
+article.c-acoge::before{background:var(--s-acoge)}
+article.c-rechaza::before{background:var(--s-rechaza)}
+article.c-otro::before{background:var(--s-otro)}
 article:hover{transform:translateY(-1px);border-color:var(--cobre)}
 .linea{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.55rem}
-.rol{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.76rem;
-     font-weight:600;color:var(--cobre);background:var(--cobre-suave);
-     padding:.16rem .5rem;border-radius:5px}
-.trib{font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
-      color:var(--tenue)}
-.fallo{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
-       padding:.16rem .5rem;border-radius:5px}
-.fallo.acoge{background:var(--verde-bg);color:var(--verde)}
-.fallo.rechaza{background:var(--rojo-bg);color:var(--rojo)}
-.fallo.otro{background:var(--azul-bg);color:var(--azul)}
-.fallo.inf{opacity:.72;border:1px dashed currentColor}
+.rol{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.76rem;font-weight:600;color:var(--cobre);
+     background:var(--cobre-suave);padding:.16rem .5rem;border-radius:5px}
+.trib{font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tenue)}
+.fallo{font-size:.74rem;font-weight:600;color:var(--tinta);display:inline-flex;align-items:center}
+.fallo .inf{font-weight:400;color:var(--tenue);margin-left:.3rem}
+.cs{font-size:.66rem;font-weight:700;letter-spacing:.05em;padding:.14rem .45rem;border-radius:5px;
+    border:1px solid var(--cobre);color:var(--cobre);text-transform:uppercase}
 .fecha{margin-left:auto;font-size:.75rem;color:var(--tenue)}
-h3{font-family:Fraunces,Georgia,serif;font-size:1.09rem;font-weight:600;line-height:1.35;
-   margin:0 0 .45rem;letter-spacing:-.01em}
-h3 a{color:inherit;text-decoration:none;background-image:linear-gradient(var(--cobre),var(--cobre));
+.rol small{font-weight:500;opacity:.75}
+.pend{font-size:.68rem;font-weight:600;color:var(--tenue);border:1px dashed var(--linea);border-radius:5px;padding:.12rem .45rem}
+article h3{font-family:Fraunces,Georgia,serif;font-size:1.13rem;font-weight:600;line-height:1.35;margin:0 0 .55rem;letter-spacing:-.01em}
+article h3 a{color:inherit;text-decoration:none;background-image:linear-gradient(var(--cobre),var(--cobre));
      background-size:0% 1.5px;background-repeat:no-repeat;background-position:0 100%;transition:.25s}
 article:hover h3 a{background-size:100% 1.5px}
-.resumen{color:var(--suave);font-size:.9rem;margin:0;
-         display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.pie{display:flex;gap:.9rem;align-items:center;margin-top:.7rem;font-size:.76rem}
+.meta{display:flex;flex-wrap:wrap;gap:.35rem 1.3rem;margin:0 0 .6rem;font-size:.8rem}
+.meta div{display:flex;gap:.35rem;min-width:0}
+.meta dt{color:var(--tenue)}
+.meta dd{margin:0;font-weight:500}
+.resumen{color:var(--suave);font-size:.9rem;margin:0;display:-webkit-box;-webkit-line-clamp:3;
+         -webkit-box-orient:vertical;overflow:hidden}
+.etiquetas{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.65rem}
+.et{font-size:.7rem;font-weight:500;color:var(--suave);background:var(--bg);border:1px solid var(--linea);
+    border-radius:5px;padding:.12rem .45rem}
+.et.fa{border-color:color-mix(in srgb,var(--cobre) 45%,var(--linea));color:var(--cobre-fuerte);background:var(--cobre-suave)}
+.pie{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-top:.75rem;font-size:.78rem}
 .pie a{color:var(--cobre);text-decoration:none;font-weight:500}
 .pie a:hover{text-decoration:underline}
-.region{color:var(--tenue)}
-.cs{font-size:.66rem;font-weight:700;letter-spacing:.06em;padding:.14rem .4rem;
-    border-radius:5px;background:var(--cobre);color:var(--panel)}
-.chips.materias{margin-top:.45rem}
-.chip.mat{font-size:.74rem;opacity:.9}
-.etiquetas{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.6rem}
-.et{font-size:.68rem;font-weight:500;color:var(--suave);background:var(--bg);
-    border:1px solid var(--linea);border-radius:5px;padding:.12rem .45rem}
-.detalle{background:none;border:0;color:var(--cobre);font:inherit;font-size:.76rem;
-         font-weight:500;cursor:pointer;padding:0}
+.pie .dato{color:var(--tenue)}
+.detalle{background:none;border:0;color:var(--cobre);font:inherit;font-size:.78rem;font-weight:500;cursor:pointer;padding:0;margin-left:auto}
 .detalle:hover{text-decoration:underline}
-.fichadet{margin-top:.85rem;padding-top:.85rem;border-top:1px dashed var(--linea)}
-.det{margin-bottom:.6rem}
-.det b{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;
-       color:var(--tenue);margin-bottom:.35rem;font-weight:600}
+.fichadet{margin-top:.85rem;padding-top:.85rem;border-top:1px dashed var(--linea);display:grid;
+          grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.4rem 1.2rem}
+.det b{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--tenue);margin-bottom:.35rem;font-weight:600}
 .pills{display:flex;gap:.3rem;flex-wrap:wrap}
-.pill{font-size:.72rem;background:var(--cobre-suave);color:var(--cobre);
-      border-radius:5px;padding:.15rem .45rem;font-weight:500}
+.pill{font-size:.72rem;background:var(--cobre-suave);color:var(--cobre-fuerte);border-radius:5px;padding:.15rem .45rem;font-weight:500}
 .pill.mono{font-family:ui-monospace,Menlo,monospace;font-size:.68rem}
+.det p{margin:0;font-size:.85rem;color:var(--suave)}
 .vacio{text-align:center;padding:4rem 1rem;color:var(--tenue)}
-footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--linea);
-       color:var(--tenue);font-size:.8rem}
-footer a{color:var(--cobre)}
+
+/* ---------- método y pie ---------- */
+.metodo{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem}
+.metodo div{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:1.05rem 1.15rem}
+.metodo h3{font-size:.92rem;margin:0 0 .35rem}
+.metodo p{margin:0;font-size:.85rem;color:var(--suave)}
+footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);color:var(--tenue);font-size:.8rem}
+
+/* ---------- tooltip ---------- */
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--tinta);color:var(--bg);font-size:.76rem;
+     padding:.4rem .6rem;border-radius:7px;max-width:18rem;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .1s}
+#tip.ver{opacity:1}
+@media print{.filtros,.cab nav,.tema,#panorama,.cta,details.tabla{display:none}article{break-inside:avoid;box-shadow:none}}
 </style>
 
 <div class="caja">
-<header>
-  <button class="tema" id="tema" title="Cambiar tema" aria-label="Cambiar tema">◐</button>
-  <div class="marca">
-    <svg class="veta" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+<header class="cab">
+  <a class="marca" href="index.html" aria-label="La Veta, inicio">
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <path d="M16 2 4 9v14l12 7 12-7V9L16 2z" stroke="var(--cobre)" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M16 2v28M4 9l12 7 12-7" stroke="var(--cobre)" stroke-width="1.2" opacity=".55"/>
+      <path d="M5 20c4-2 6 1 10-1s6-6 12-5" stroke="var(--cobre)" stroke-width="1.6" stroke-linecap="round"/>
     </svg>
-    <strong style="font-family:Fraunces,serif;font-size:.95rem;letter-spacing:.02em">LA VETA</strong>
-  </div>
-  <h1>Jurisprudencia <em>minero-ambiental</em></h1>
-  <p class="bajada">{{ bajada }}</p>
+    <strong>LA VETA</strong>
+  </a>
+  <nav aria-label="Secciones"><a href="#panorama">Panorama</a><a href="#fallos">Fallos</a><a href="#metodo">Método</a></nav>
+  <button class="tema" id="tema" title="Cambiar tema" aria-label="Cambiar tema">◐</button>
 </header>
 
-<div class="cifras">
-  <div class="cifra acento"><b>{{ total }}</b><span>Sentencias</span></div>
-  <div class="cifra"><b>{{ n_1ta }}</b><span>1.º T.A. — Norte</span></div>
-  <div class="cifra"><b>{{ n_2ta }}</b><span>2.º T.A. — Centro</span></div>
-  <div class="cifra"><b>{{ n_3ta }}</b><span>3.º T.A. — Sur</span></div>
-  <div class="cifra"><b>{{ n_acoge }}</b><span>Acogidas</span></div>
-  <div class="cifra"><b>{{ n_rechaza }}</b><span>Rechazadas</span></div>
-  <div class="cifra"><b>{{ n_texto }}</b><span>Texto íntegro</span></div>
-  <div class="cifra"><b>{{ n_cs }}</b><span>Con Corte Suprema</span></div>
+<section class="heroe" aria-labelledby="titulo">
+  <div>
+    <p class="sobre">Boletín de jurisprudencia · actualizado el {{ generado }}</p>
+    <h1 id="titulo">Jurisprudencia <em>minero-ambiental</em> de Chile</h1>
+    <p class="bajada">{{ bajada }}</p>
+    <div class="cta"><a class="btn" href="#fallos">Ver los {{ total }} fallos →</a><a class="btn sec" href="#panorama">Panorama minero</a></div>
+  </div>
+  <div class="cifra-heroe">
+    <b>{{ total }}</b>
+    <span class="qe">fallos sobre minería</span>
+    <small>{% if total_base %}de {{ total_base }} sentencias de los tres tribunales ambientales{% endif %}{% if p.anio_min %} · {{ p.anio_min }}–{{ p.anio_max }}{% endif %}</small>
+    <div class="segbar" role="img" aria-label="{{ n_acoge }} acogidas, {{ n_rechaza }} rechazadas y {{ n_otro }} con otro resultado">
+      {% for c, n in (('acoge', n_acoge), ('rechaza', n_rechaza), ('otro', n_otro)) %}{% if n %}
+      <span class="s-{{ c }}" style="flex:{{ n }}" title="{{ nombre_clase[c] }}: {{ n }}">{% if n / total > 0.12 %}{{ (100 * n / total)|round|int }}%{% endif %}</span>
+      {% endif %}{% endfor %}
+    </div>
+    <div class="leyenda"><span><i class="s-acoge"></i>Acoge {{ n_acoge }}</span><span><i class="s-rechaza"></i>Rechaza {{ n_rechaza }}</span><span><i class="s-otro"></i>Otro {{ n_otro }}</span></div>
+  </div>
+</section>
+
+<div class="tiles">
+  <div class="tile"><b>{{ p.n_empresas }}</b><span>Empresas y faenas identificadas</span></div>
+  <div class="tile"><b>{{ p.n_regiones }}</b><span>Regiones con fallos mineros</span></div>
+  <div class="tile"><b>{{ n_cs }}</b><span>Con rastro de la Corte Suprema</span></div>
+  <div class="tile"><b>{{ n_normas }}</b><span>Con índice de normas citadas</span></div>
+  <div class="tile"><b>{{ n_1ta }} · {{ n_2ta }} · {{ n_3ta }}</b><span>1.º · 2.º · 3.º Tribunal</span><small>Antofagasta · Santiago · Valdivia</small></div>
 </div>
 
-<div class="filtros">
-  <input class="buscador" id="q" type="search" placeholder="Buscar por empresa, faena, rol o materia — Codelco, relaves, Escondida, SEIA…">
-  <div class="chips" id="chips">
-    <button class="chip" data-f="todo" aria-pressed="true">Todas</button>
-    <button class="chip" data-f="1ta" aria-pressed="false">1.º T.A.</button>
-    <button class="chip" data-f="2ta" aria-pressed="false">2.º T.A.</button>
-    <button class="chip" data-f="3ta" aria-pressed="false">3.º T.A.</button>
-    <button class="chip" data-f="acoge" aria-pressed="false">Acoge</button>
-    <button class="chip" data-f="rechaza" aria-pressed="false">Rechaza</button>
-    <button class="chip" data-f="pdf" aria-pressed="false">Con sentencia PDF</button>
-    <button class="chip" data-f="cs" aria-pressed="false">Corte Suprema</button>
-  </div>
-  <div class="chips materias" id="materias">
-    {% for m in submaterias %}<button class="chip mat" data-m="{{ m }}" aria-pressed="false">{{ m }}</button>{% endfor %}
-  </div>
-</div>
-<div class="conteo" id="conteo"></div>
+<section id="panorama" aria-labelledby="t-panorama">
+  <h2 id="t-panorama">Panorama minero</h2>
+  <p class="intro">Dónde se litiga, por qué mineral, contra quién y cómo termina. Toca una barra o una región del mapa para ver esos fallos.</p>
+  <div class="mosaico">
 
-<div id="lista">
-{% for s in sentencias %}
-  <article data-t="{{ s.fuente }}" data-r="{{ s.clase }}" data-pdf="{{ 1 if s.url_pdf else 0 }}"
-           data-buscar="{{ s.buscable }}" data-mat="{{ s.submaterias }}"
-           data-cs="{{ 1 if s.cs else 0 }}">
-    <div class="linea">
-      <span class="rol">{{ s.rol }}</span>
-      <span class="trib">{{ s.tribunal }}</span>
-      {% if s.resuelve %}<span class="fallo {{ s.clase }}{% if s.inferido %} inf{% endif %}"
-        {% if s.inferido %}title="Deducido de la parte resolutiva del PDF: el tribunal no lo publica"{% endif %}
-        >{{ s.resuelve[:26] }}{% if s.inferido %} ·{% endif %}</span>{% endif %}
-      {% if s.cs %}<span class="cs" title="{{ s.cs }}">CS</span>{% endif %}
-      <span class="fecha">{{ s.fecha_larga }}</span>
+    <div class="tarjeta ancha">
+      <h3>Fallos por año</h3>
+      <p class="sub">Según cómo resolvió el tribunal{% if p.anio_min %}, {{ p.anio_min }}–{{ p.anio_max }}{% endif %}</p>
+      <div class="leyenda"><span><i class="s-acoge"></i>Acoge</span><span><i class="s-rechaza"></i>Rechaza</span><span><i class="s-otro"></i>Otro resultado</span></div>
+      {{ p.svg_anios|safe }}
+      <details class="tabla"><summary>Ver como tabla</summary>
+        <table><thead><tr><th>Año</th><th>Acoge</th><th>Rechaza</th><th>Otro</th><th>Total</th></tr></thead><tbody>
+        {% for a in p.por_anio %}<tr><td>{{ a.anio }}</td><td>{{ a.acoge }}</td><td>{{ a.rechaza }}</td><td>{{ a.otro }}</td><td>{{ a.acoge + a.rechaza + a.otro }}</td></tr>{% endfor %}
+        </tbody></table></details>
     </div>
-    <h3>{% if s.url_pdf %}<a href="{{ s.url_pdf }}">{{ s.titular }}</a>{% else %}{{ s.titular }}{% endif %}</h3>
-    {% if s.resumen %}<p class="resumen">{{ s.resumen }}</p>{% endif %}
-    {% if s.subs and s.subs != ['Ambiental'] %}
-    <div class="etiquetas">{% for m in s.subs %}{% if m != 'Ambiental' %}<span class="et">{{ m }}</span>{% endif %}{% endfor %}</div>
-    {% endif %}
-    <div class="pie">
-      {% if s.region %}<span class="region">{{ s.region }}</span>{% endif %}
-      {% if s.redactor and s.redactor != '-' %}<span class="region">Redactó: {{ s.redactor }}</span>{% endif %}
-      {% if s.competencia %}<span class="region">Art. {{ s.competencia }}</span>{% endif %}
-      {% if s.video %}<a href="{{ s.video }}">Alegatos ▶</a>{% endif %}
-      {% if s.url_pdf %}<a href="{{ s.url_pdf }}">Sentencia ↓</a>{% endif %}
-      {% if s.url_expediente %}<a href="{{ s.url_expediente }}">Expediente ↗</a>{% endif %}
-      {% if s.normas_l %}<button class="detalle" type="button">Ver normas citadas →</button>{% endif %}
-    </div>
-    {% if s.normas_l %}
-    <div class="fichadet" hidden>
-      <div class="det"><b>Normas citadas</b>
-        <div class="pills">{% for n in s.normas_l %}<span class="pill">{{ n }}</span>{% endfor %}</div>
+
+    <div class="tarjeta alta norte-sur">
+      <h3>De norte a sur</h3>
+      <p class="sub">Fallos por región, ordenadas por latitud</p>
+      <div class="cuerpo{% if not p.svg_mapa %} solo{% endif %}">
+      {% if p.svg_mapa %}<div>{{ p.svg_mapa|safe }}</div>{% endif %}
+      <div>
+      <div class="rumbo"><span>↑ Norte</span><span>fallos</span></div>
+      <div class="barras">
+        {% for r in p.por_region %}
+        <button class="fila{% if not r.n %} cero{% endif %}" type="button" data-filtro="region" data-valor="{{ r.nombre }}"
+                data-region="{{ r.nombre }}" data-tip="{{ r.nombre }} · {{ r.n }} fallo{{ 's' if r.n != 1 }}" {% if not r.n %}disabled{% endif %}>
+          <span class="fn"><small>{{ r.lat }}°</small>{{ r.nombre }}</span>
+          <span class="pista">{% if r.n %}<span class="barra" style="width:{{ (100 * r.n / p.max_region)|round(1) }}%"></span>{% endif %}</span>
+          <span class="num">{{ r.n }}</span>
+        </button>
+        {% endfor %}
       </div>
-      {% if s.cs %}<div class="det"><b>Corte Suprema</b>
-        <div class="pills"><span class="pill">{{ s.cs }}</span></div>
-      </div>{% endif %}
-      {% if s.arts %}<div class="det"><b>Artículos más invocados</b>
-        <div class="pills">{% for a in s.arts %}<span class="pill mono">{{ a }}</span>{% endfor %}</div>
-      </div>{% endif %}
+      <div class="rumbo" style="margin-top:.35rem"><span>↓ Sur</span><span></span></div>
+      {% if p.svg_mapa %}<div class="tramos" aria-hidden="true">{% for t in p.tramos %}<span><i class="t{{ loop.index0 }}"></i>{{ t }}</span>{% endfor %}</div>
+      <p class="nota">Mapa esquemático y sin valor legal: límites de la División Político Administrativa 2023 (SUBDERE),
+        simplificados. No incluye las islas oceánicas ni el Territorio Chileno Antártico.</p>{% endif %}
+      </div>
+      </div>
+      {% if p.sin_region %}<p class="nota">{{ p.sin_region }} fallos sin región identificable en lo publicado.</p>{% endif %}
+      <details class="tabla"><summary>Ver como tabla</summary>
+        <table><thead><tr><th>Región</th><th>Latitud</th><th>Fallos</th></tr></thead><tbody>
+        {% for r in p.por_region %}<tr><td>{{ r.nombre }}</td><td>{{ r.lat }}° S</td><td>{{ r.n }}</td></tr>{% endfor %}
+        <tr><td>Sin región</td><td></td><td>{{ p.sin_region }}</td></tr></tbody></table></details>
+    </div>
+
+    <div class="tarjeta">
+      <h3>Qué mineral</h3>
+      <p class="sub">Fallos por mineral involucrado (uno puede tener varios)</p>
+      <div class="barras">
+        {% set mx = (p.por_mineral|map(attribute='n')|max) if p.por_mineral else 1 %}
+        {% for m in p.por_mineral %}
+        <button class="fila" type="button" data-filtro="mineral" data-valor="{{ m.nombre }}" data-tip="{{ m.nombre|capitalize }} · {{ m.n }} fallos">
+          <span class="fn">{{ m.nombre|capitalize }}</span>
+          <span class="pista"><span class="barra" style="width:{{ (100 * m.n / mx)|round(1) }}%"></span></span>
+          <span class="num">{{ m.n }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <details class="tabla"><summary>Ver como tabla</summary>
+        <table><thead><tr><th>Mineral</th><th>Fallos</th></tr></thead><tbody>
+        {% for m in p.por_mineral %}<tr><td>{{ m.nombre }}</td><td>{{ m.n }}</td></tr>{% endfor %}</tbody></table></details>
+    </div>
+
+    <div class="tarjeta">
+      <h3>De qué se discute</h3>
+      <p class="sub">El tema minero de cada conflicto</p>
+      <div class="barras">
+        {% set mx = (p.por_faena|map(attribute='n')|max) if p.por_faena else 1 %}
+        {% for m in p.por_faena %}
+        <button class="fila" type="button" data-filtro="faena" data-valor="{{ m.nombre }}" data-tip="{{ m.nombre }} · {{ m.n }} fallos">
+          <span class="fn">{{ m.nombre }}</span>
+          <span class="pista"><span class="barra" style="width:{{ (100 * m.n / mx)|round(1) }}%"></span></span>
+          <span class="num">{{ m.n }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <details class="tabla"><summary>Ver como tabla</summary>
+        <table><thead><tr><th>Tema</th><th>Fallos</th></tr></thead><tbody>
+        {% for m in p.por_faena %}<tr><td>{{ m.nombre }}</td><td>{{ m.n }}</td></tr>{% endfor %}</tbody></table></details>
+    </div>
+
+    <div class="tarjeta">
+      <h3>Empresas más litigadas</h3>
+      <p class="sub">Fallos por grupo minero, según resultado</p>
+      <div class="leyenda"><span><i class="s-acoge"></i>Acoge</span><span><i class="s-rechaza"></i>Rechaza</span><span><i class="s-otro"></i>Otro</span></div>
+      <div class="barras">
+        {% for e in p.por_empresa %}
+        <button class="fila" type="button" data-filtro="empresa" data-valor="{{ e.nombre }}"
+                data-tip="{{ e.nombre }} · {{ e.n }} fallos: {{ e.acoge }} acoge, {{ e.rechaza }} rechaza, {{ e.otro }} otro">
+          <span class="fn">{{ e.nombre }}</span>
+          <span class="pista" style="width:{{ (100 * e.n / p.max_empresa)|round(1) }}%">{% for c in ('acoge', 'rechaza', 'otro') %}{% if e[c] %}<span class="seg s-{{ c }}" style="flex:{{ e[c] }}"></span>{% endif %}{% endfor %}</span>
+          <span class="num">{{ e.n }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <details class="tabla"><summary>Ver como tabla</summary>
+        <table><thead><tr><th>Empresa</th><th>Acoge</th><th>Rechaza</th><th>Otro</th><th>Total</th></tr></thead><tbody>
+        {% for e in p.por_empresa %}<tr><td>{{ e.nombre }}</td><td>{{ e.acoge }}</td><td>{{ e.rechaza }}</td><td>{{ e.otro }}</td><td>{{ e.n }}</td></tr>{% endfor %}</tbody></table></details>
+    </div>
+
+    {% if p.normas_top %}
+    <div class="tarjeta">
+      <h3>Normas más citadas</h3>
+      <p class="sub">Extraídas del texto íntegro de {{ n_normas }} fallos</p>
+      <div class="barras">
+        {% set mx = p.normas_top[0].n %}
+        {% for m in p.normas_top %}
+        <button class="fila" type="button" data-filtro="q" data-valor="{{ m.nombre }}" data-tip="{{ m.nombre }} · citada en {{ m.n }} fallos">
+          <span class="fn">{{ m.nombre }}</span>
+          <span class="pista"><span class="barra" style="width:{{ (100 * m.n / mx)|round(1) }}%"></span></span>
+          <span class="num">{{ m.n }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <details class="tabla"><summary>Ver como tabla</summary>
+        <table><thead><tr><th>Norma</th><th>Fallos</th></tr></thead><tbody>
+        {% for m in p.normas_top %}<tr><td>{{ m.nombre }}</td><td>{{ m.n }}</td></tr>{% endfor %}</tbody></table></details>
     </div>
     {% endif %}
-  </article>
-{% endfor %}
-</div>
-<div class="vacio" id="vacio" hidden>Nada calza con ese filtro.</div>
+  </div>
+</section>
+
+<section id="fallos" aria-labelledby="t-fallos">
+  <h2 id="t-fallos">Los fallos</h2>
+  <p class="intro">Doctrina y resumen de cada sentencia, con la empresa, el mineral y el lugar. Filtra, busca o toca un gráfico de arriba.</p>
+  <div class="filtros">
+    <label class="oculto" for="q">Buscar</label>
+    <input class="buscador" id="q" type="search" placeholder="Buscar por empresa, faena, rol, norma o materia — Codelco, relaves, Pascua Lama, art. 17…">
+    <div class="chips" id="chips">
+      <button class="chip" data-f="todo" aria-pressed="true">Todas</button>
+      <button class="chip" data-f="1ta" aria-pressed="false">1.º T.A.</button>
+      <button class="chip" data-f="2ta" aria-pressed="false">2.º T.A.</button>
+      <button class="chip" data-f="3ta" aria-pressed="false">3.º T.A.</button>
+      <button class="chip" data-f="acoge" aria-pressed="false">Acoge</button>
+      <button class="chip" data-f="rechaza" aria-pressed="false">Rechaza</button>
+      <button class="chip" data-f="pdf" aria-pressed="false">Con sentencia PDF</button>
+      <button class="chip" data-f="cs" aria-pressed="false">Corte Suprema</button>
+    </div>
+    <div class="selects" id="selects">
+      <label class="oculto" for="f-region">Región</label>
+      <select id="f-region" data-campo="region"><option value="">Todas las regiones</option>{% for r in p.por_region if r.n %}<option>{{ r.nombre }}</option>{% endfor %}</select>
+      <label class="oculto" for="f-mineral">Mineral</label>
+      <select id="f-mineral" data-campo="mineral"><option value="">Todo mineral</option>{% for m in minerales %}<option value="{{ m }}">{{ m|capitalize }}</option>{% endfor %}</select>
+      <label class="oculto" for="f-empresa">Empresa</label>
+      <select id="f-empresa" data-campo="empresa"><option value="">Toda empresa</option>{% for e in empresas %}<option>{{ e }}</option>{% endfor %}</select>
+      <label class="oculto" for="f-faena">Tema</label>
+      <select id="f-faena" data-campo="faena"><option value="">Todo tema</option>{% for f in faenas %}<option>{{ f }}</option>{% endfor %}</select>
+      <label class="oculto" for="f-anio">Año</label>
+      <select id="f-anio" data-campo="anio"><option value="">Todo año</option>{% for a in p.por_anio|reverse %}<option>{{ a.anio }}</option>{% endfor %}</select>
+    </div>
+    <div class="chips" id="materias" style="margin-top:.55rem">
+      {% for m in submaterias %}<button class="chip" data-m="{{ m }}" aria-pressed="false">{{ m }}</button>{% endfor %}
+    </div>
+    <div class="estado"><span id="conteo" aria-live="polite"></span><button class="limpiar" id="limpiar" type="button" hidden>Limpiar filtros</button></div>
+  </div>
+
+  <div id="lista">
+  {% for s in sentencias %}
+    <article class="c-{{ s.clase }}" data-t="{{ s.fuente }}" data-r="{{ s.clase }}" data-pdf="{{ 1 if s.url_pdf else 0 }}"
+             data-buscar="{{ s.buscable }}" data-mat="{{ s.submaterias }}" data-cs="{{ 1 if s.cs else 0 }}"
+             data-region="{{ s.region_n or '' }}" data-mineral="{{ s.mineral or '' }}" data-empresa="{{ s.empresa or '' }}"
+             data-faena="{{ s.faena or '' }}" data-anio="{{ s.anio or '' }}">
+      <div class="linea">
+        <span class="rol" title="{{ s.rol }}">{{ s.rol_corto }}{% if s.acumuladas %} <small>+{{ s.acumuladas }}</small>{% endif %}</span>
+        <span class="trib">{{ s.tribunal }}</span>
+        {% if s.resuelve %}<span class="fallo"{% if s.inferido %} title="Deducido de la parte resolutiva del PDF: el tribunal no lo publica"{% endif %}><i class="pt s-{{ s.clase }}"></i>{{ s.resuelve[:28]|capitalize }}{% if s.inferido %}<span class="inf">· inferido</span>{% endif %}</span>{% endif %}
+        {% if s.cs %}<span class="cs" title="{{ s.cs }}">Corte Suprema</span>{% endif %}
+        {% if s.sin_doctrina %}<span class="pend" title="Aún sin doctrina redactada: se muestra la carátula del tribunal">Doctrina pendiente</span>{% endif %}
+        <span class="fecha">{{ s.fecha_larga }}</span>
+      </div>
+      <h3>{% if s.url_pdf %}<a href="{{ s.url_pdf }}">{{ s.titular }}</a>{% else %}{{ s.titular }}{% endif %}</h3>
+      {% if s.empresa or s.mineral_l or s.proyecto or s.lugar %}
+      <dl class="meta">
+        {% if s.empresa %}<div><dt>Empresa</dt><dd>{{ s.empresa }}</dd></div>{% endif %}
+        {% if s.mineral_l %}<div><dt>Mineral</dt><dd>{{ s.mineral_l|join(', ') }}</dd></div>{% endif %}
+        {% if s.proyecto %}<div><dt>Proyecto</dt><dd>{{ s.proyecto }}</dd></div>{% endif %}
+        {% if s.lugar %}<div><dt>Lugar</dt><dd>{{ s.lugar }}</dd></div>{% endif %}
+      </dl>
+      {% endif %}
+      {% if s.resumen %}<p class="resumen">{{ s.resumen }}</p>{% endif %}
+      {% if s.faena_l or s.subs %}
+      <div class="etiquetas">{% for f in s.faena_l %}<span class="et fa">{{ f }}</span>{% endfor %}{% for m in s.subs %}<span class="et">{{ m }}</span>{% endfor %}</div>
+      {% endif %}
+      <div class="pie">
+        {% if s.video %}<a href="{{ s.video }}">Alegatos ▶</a>{% endif %}
+        {% if s.url_pdf %}<a href="{{ s.url_pdf }}">Sentencia ↓</a>{% endif %}
+        {% if s.url_expediente %}<a href="{{ s.url_expediente }}">Expediente ↗</a>{% endif %}
+        {% if s.url_noticia and s.url_noticia != s.url_expediente %}<a href="{{ s.url_noticia }}">Noticia del tribunal ↗</a>{% endif %}
+        {% if s.normas_l or s.arts or s.cs or (s.redactor and s.redactor != '-') or s.competencia %}<button class="detalle" type="button" aria-expanded="false">Ver ficha completa →</button>{% endif %}
+      </div>
+      {% if s.normas_l or s.arts or s.cs or (s.redactor and s.redactor != '-') or s.competencia %}
+      <div class="fichadet" hidden>
+        {% if s.normas_l %}<div class="det"><b>Normas citadas</b><div class="pills">{% for n in s.normas_l %}<span class="pill">{{ n }}</span>{% endfor %}</div></div>{% endif %}
+        {% if s.arts %}<div class="det"><b>Artículos más invocados</b><div class="pills">{% for a in s.arts %}<span class="pill mono">{{ a }}</span>{% endfor %}</div></div>{% endif %}
+        {% if s.cs %}<div class="det"><b>Corte Suprema</b><div class="pills"><span class="pill">{{ s.cs }}</span></div></div>{% endif %}
+        {% if s.redactor and s.redactor != '-' %}<div class="det"><b>Ministro/a redactor/a</b><p>{{ s.redactor }}</p></div>{% endif %}
+        {% if s.competencia %}<div class="det"><b>Competencia</b><p>Art. {{ s.competencia }} Ley 20.600</p></div>{% endif %}
+      </div>
+      {% endif %}
+    </article>
+  {% endfor %}
+  </div>
+  <div class="vacio" id="vacio" hidden>Nada calza con ese filtro.</div>
+</section>
+
+<section id="metodo" aria-labelledby="t-metodo">
+  <h2 id="t-metodo">Método y fuentes</h2>
+  <p class="intro">Todo sale de lo que publican los tribunales, sin servidor ni API de pago. Se actualiza solo cada día.</p>
+  <div class="metodo">
+    <div><h3>Fuentes</h3><p><a href="https://1ta.cl">1.º Tribunal Ambiental</a> (Antofagasta, sala de prensa),
+      <a href="https://tribunalambiental.cl/sentencias-e-informes/sentencias/">2.º</a> (Santiago, listado de sentencias) y
+      <a href="https://3ta.cl/sentencias/">3.º</a> (Valdivia, seis listados). La Corte Suprema no: su buscador está cerrado a robots.</p></div>
+    <div><h3>Qué es minero</h3><p>Un clasificador por reglas: faenas, minerales, empresas y razones sociales del rubro.
+      Los nombres ambiguos —Centinela, Candelaria, Sierra Gorda— solo cuentan con contexto minero.</p></div>
+    <div><h3>Empresa, mineral y lugar</h3><p>Se leen de la carátula y la descripción del tribunal con un diccionario de grupos
+      mineros, faenas, comunas y salares. La región se ordena por latitud de su capital. El contorno del mapa viene de la capa de SUBDERE
+      a escala 1:50.000 (SIRGAS-Chile), cuya circulación autorizó la Resolución N.º 87 de 2023 de la DIFROL; aquí va
+      simplificado y no compromete al Estado de Chile.</p></div>
+    <div><h3>Doctrina y resumen</h3><p>Los del 1.º T.A. los redacta el propio tribunal. El resto se redactó leyendo la parte
+      resolutiva del fallo, sin revisión de un abogado: úsese como guía, no como cita.</p></div>
+  </div>
+</section>
 
 <footer>
-  Fuentes: <a href="https://1ta.cl">Primer Tribunal Ambiental</a> (Antofagasta) y
-  <a href="https://tribunalambiental.cl">Segundo Tribunal Ambiental</a> (Santiago).
-  Generado el {{ generado }}. Los enlaces apuntan a los documentos publicados por
-  cada tribunal; este boletín no los reproduce.
+  Generado el {{ generado }}. Los enlaces apuntan a los documentos publicados por cada tribunal; este boletín no los
+  reproduce. Código abierto (MIT) en <a href="https://github.com/camiloceacarvajal/boletin-minero-ambiental">GitHub</a>.
 </footer>
 </div>
+<div id="tip" role="tooltip"></div>
 
 <script>
 (function(){
   var raiz=document.documentElement, boton=document.getElementById('tema');
   try{var g=localStorage.getItem('tema'); if(g) raiz.setAttribute('data-theme',g);}catch(e){}
   boton.onclick=function(){
-    var d=raiz.getAttribute('data-theme')==='dark'?'light':'dark';
+    var oscuro = raiz.getAttribute('data-theme')==='dark' ||
+      (!raiz.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    var d = oscuro ? 'light' : 'dark';
     raiz.setAttribute('data-theme',d);
     try{localStorage.setItem('tema',d);}catch(e){}
   };
 
+  /* --- tooltip: textContent, nunca innerHTML --- */
+  var tip=document.getElementById('tip');
+  function mostrar(el, x, y){
+    tip.textContent=el.getAttribute('data-tip'); tip.classList.add('ver');
+    var r=tip.getBoundingClientRect();
+    tip.style.left=Math.min(x+14, innerWidth-r.width-8)+'px';
+    tip.style.top=Math.max(8, y-r.height-12)+'px';
+  }
+  function esconder(){ tip.classList.remove('ver'); }
+  document.addEventListener('pointermove', function(e){
+    var el=e.target.closest && e.target.closest('[data-tip]');
+    if(el) mostrar(el, e.clientX, e.clientY); else esconder();
+  });
+  document.addEventListener('focusin', function(e){
+    var el=e.target.closest && e.target.closest('[data-tip]');
+    if(!el) return esconder();
+    var r=el.getBoundingClientRect(); mostrar(el, r.left+r.width/2, r.top);
+  });
+  document.addEventListener('focusout', esconder);
+  addEventListener('scroll', esconder, {passive:true});
+
+  /* --- mapa y barras de región se señalan mutuamente --- */
+  var mapa=document.querySelector('svg.mapa'), caja=document.querySelector('.norte-sur'), senalada=null;
+  function contorno(clase, region){
+    if(!mapa) return;
+    var p=region && [].filter.call(mapa.querySelectorAll('[data-region]'), function(x){ return x.dataset.region===region; })[0];
+    mapa.querySelector('.'+clase).setAttribute('d', p ? p.getAttribute('d') : '');
+  }
+  function filasDe(clase, region){
+    [].forEach.call(caja.querySelectorAll('.fila'), function(f){ f.classList.toggle(clase, !!region && f.dataset.region===region); });
+  }
+  function senalar(e){
+    var el=e.target.closest && e.target.closest('[data-region]'), r=el ? el.dataset.region : null;
+    if(r===senalada) return;
+    senalada=r; contorno('realce', r); filasDe('marcada', r);
+  }
+  caja.addEventListener('pointerover', senalar);
+  caja.addEventListener('focusin', senalar);
+  function soltar(){ senalada=null; contorno('realce', null); filasDe('marcada', null); }
+  caja.addEventListener('pointerleave', soltar);
+  caja.addEventListener('focusout', soltar);
+
+  /* --- ficha completa --- */
   document.getElementById('lista').addEventListener('click', function(e){
     var b=e.target.closest('.detalle'); if(!b) return;
     var d=b.closest('article').querySelector('.fichadet');
     d.hidden=!d.hidden;
-    b.textContent = d.hidden ? 'Ver normas citadas →' : 'Ocultar normas ↑';
+    b.setAttribute('aria-expanded', !d.hidden);
+    b.textContent = d.hidden ? 'Ver ficha completa →' : 'Ocultar ficha ↑';
   });
 
+  /* --- filtros --- */
   var fichas=[].slice.call(document.querySelectorAll('#lista article'));
   var q=document.getElementById('q'), conteo=document.getElementById('conteo'),
-      vacio=document.getElementById('vacio'), activo='todo', materia=null;
+      vacio=document.getElementById('vacio'), limpiar=document.getElementById('limpiar'),
+      selects=[].slice.call(document.querySelectorAll('#selects select')),
+      activo='todo', materia=null;
+
+  function contiene(lista, v){ return ('|'+(lista||'')+'|').indexOf('|'+v+'|')>-1; }
 
   function pintar(){
     var t=q.value.trim().toLowerCase(), n=0;
+    var sel={}; selects.forEach(function(s){ sel[s.dataset.campo]=s.value; s.classList.toggle('activo', !!s.value); });
     fichas.forEach(function(f){
       var pasaChip = activo==='todo'
         || (activo==='1ta'||activo==='2ta'||activo==='3ta') && f.dataset.t===activo
@@ -251,30 +616,58 @@ footer a{color:var(--cobre)}
         || activo==='cs' && f.dataset.cs==='1';
       var pasaTexto = !t || f.dataset.buscar.indexOf(t)>-1;
       var pasaMat = !materia || (f.dataset.mat||'').indexOf(materia)>-1;
-      var ver = pasaChip && pasaTexto && pasaMat;
+      var pasaSel = (!sel.region || f.dataset.region===sel.region)
+        && (!sel.empresa || f.dataset.empresa===sel.empresa)
+        && (!sel.anio || f.dataset.anio===sel.anio)
+        && (!sel.mineral || contiene(f.dataset.mineral, sel.mineral))
+        && (!sel.faena || contiene(f.dataset.faena, sel.faena));
+      var ver = pasaChip && pasaTexto && pasaMat && pasaSel;
       f.hidden=!ver; if(ver) n++;
     });
-    conteo.textContent = n + (n===1?' sentencia':' sentencias');
+    contorno('elegida', sel.region); filasDe('elegida', sel.region);
+    conteo.textContent = n + (n===1?' fallo':' fallos') + (n<fichas.length ? ' de '+fichas.length : '');
     vacio.hidden = n>0;
+    limpiar.hidden = !(t || materia || activo!=='todo' || selects.some(function(s){return s.value;}));
   }
   q.addEventListener('input', pintar);
+  selects.forEach(function(s){ s.addEventListener('change', pintar); });
+  function marcarChips(cont, pred){
+    [].forEach.call(cont.querySelectorAll('.chip'), function(c){ c.setAttribute('aria-pressed', pred(c)); });
+  }
   document.getElementById('chips').addEventListener('click', function(e){
     var b=e.target.closest('.chip'); if(!b) return;
-    activo=b.dataset.f;
-    [].forEach.call(this.querySelectorAll('.chip'), function(c){
-      c.setAttribute('aria-pressed', c===b);
-    });
-    pintar();
+    activo=b.dataset.f; marcarChips(this, function(c){ return c===b; }); pintar();
   });
   document.getElementById('materias').addEventListener('click', function(e){
     var b=e.target.closest('.chip'); if(!b) return;
     var yaEstaba = materia===b.dataset.m;
     materia = yaEstaba ? null : b.dataset.m;
-    [].forEach.call(this.querySelectorAll('.chip'), function(c){
-      c.setAttribute('aria-pressed', !yaEstaba && c===b);
-    });
+    marcarChips(this, function(c){ return !yaEstaba && c===b; }); pintar();
+  });
+  limpiar.addEventListener('click', function(){
+    q.value=''; materia=null; activo='todo';
+    selects.forEach(function(s){ s.value=''; });
+    marcarChips(document.getElementById('chips'), function(c){ return c.dataset.f==='todo'; });
+    marcarChips(document.getElementById('materias'), function(){ return false; });
     pintar();
+  });
+
+  /* --- los gráficos filtran las fichas --- */
+  function aplicar(campo, valor){
+    if(campo==='q'){ q.value=valor; }
+    else selects.forEach(function(s){ if(s.dataset.campo===campo) s.value=valor; });
+    pintar();
+    document.getElementById('fallos').scrollIntoView();
+  }
+  document.getElementById('panorama').addEventListener('click', function(e){
+    var el=e.target.closest('[data-filtro]'); if(!el || el.disabled) return;
+    aplicar(el.dataset.filtro, el.dataset.valor);
+  });
+  document.getElementById('panorama').addEventListener('keydown', function(e){
+    var el=e.target.closest('g[data-filtro]');
+    if(el && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); aplicar(el.dataset.filtro, el.dataset.valor); }
   });
   pintar();
 })();
 </script>
+</html>

@@ -3,6 +3,7 @@
 
 No usa red salvo en las marcadas [red]. Cada prueba imprime ok/FALLA.
 """
+import json
 import re
 import sqlite3
 import sys
@@ -43,7 +44,12 @@ NEGATIVOS = ["Aguas Andinas S.A. planta de tratamiento",
              "humedal urbano Tranque La Poza", "Santuario de la Naturaleza Río Sasso",
              "multa por ruidos a un restaurante", "planta fotovoltaica Quilicura",
              "Parque Nacional Torres del Paine", "caudal ecológico del río Mapocho",
-             "emisión de ruidos de un pub", "aceites lubricantes usados Ley REP"]
+             "emisión de ruidos de un pub", "aceites lubricantes usados Ley REP",
+             # Regresión: 'centinela', 'explotación' y 'proyecto' bastaban solos.
+             "multa por ruidos al proyecto Edificio Centinela en Providencia",
+             "explotación forestal en la cordillera de Nahuelbuta",
+             "proyecto inmobiliario junto al Santuario El Oro",
+             "botadero de basura municipal"]
 for t in POSITIVOS:
     prueba(f"minero: {t[:42]}", minero.es_minero(t))
 for t in NEGATIVOS:
@@ -53,6 +59,7 @@ prueba("puntaje ordena por señales", minero.puntaje("Codelco relaves faena mine
 print("\n== normalización de texto del PDF ==")
 prueba("recompone tildes partidas", _normalizar("rechaz ó la acci ón") == "rechazó la acción",
        repr(_normalizar("rechaz ó la acci ón")))
+prueba("no funde 'el órgano' ni 'la última'", _normalizar("el órgano y la última") == "el órgano y la última")
 prueba("colapsa saltos de línea", "\n\n\n" not in _normalizar("a\n\n\n\n\nb"))
 
 print("\n== tabla de contenidos -> titular ==")
@@ -82,6 +89,11 @@ prueba("913 caracteres en 1 página sirven", not es_escaneado("x" * 913, 1))
 prueba("913 caracteres en 40 páginas no", es_escaneado("x" * 913, 40))
 prueba("vacío es escaneado siempre", es_escaneado("", 1) and es_escaneado(""))
 
+# Regresión: Pascua Lama (R-143-2017) son 86 páginas en imagen, y solo la primera
+# traía texto; sus 2.000 caracteres lo hacían pasar por legible.
+prueba("2.000 caracteres en 86 páginas es un escaneado", es_escaneado("x" * 2000, 86))
+prueba("un fallo largo con texto normal no lo es", not es_escaneado("x" * 90_000, 86))
+
 print("\n== normas citadas ==")
 TXT = ("conforme a los artículos 17 N° 3 y 18 de la Ley N° 20.600, y el artículo 53 "
        "de la Ley N° 19.880, en relación con la Ley 19.300 y el D.S. N° 40/2012. "
@@ -98,8 +110,27 @@ prueba("descarta lo citado una sola vez (D.S. 40/2012)", "D.S. 40/2012" not in n
 prueba("la Ley 19.880, citada una vez, tampoco entra",
        not any("19.880" in n for n in ns), str(ns))
 arts = normas.articulos(TXT)
-prueba("extrae 'art. 17 N° 3'", "art. 17 N° 3" in arts, str(arts))
-prueba("extrae 'art. 53'", "art. 53" in arts, str(arts))
+prueba("extrae 'art. 17 N° 3' con su ley", "art. 17 N° 3 · Ley 20.600" in arts, str(arts))
+prueba("extrae 'art. 53' con su ley", "art. 53 · Ley 19.880" in arts, str(arts))
+prueba("cuenta la abreviatura 'art.'", normas.articulos("art. 40 de la LOSMA, art. 40 y art. 40.") == ["art. 40 · LOSMA"])
+prueba("D.L. con punto de miles", "D.L. 3.557" in normas.extraer("Decreto Ley 3.557 y D.L. 3.557", minimo=1))
+prueba("el rastro anexado no se pierde ante el listado", normas.mejor_cs("anexada · Tercera Sala", "casación rol 1-2020").startswith("anexada"))
+from boletin.fuentes import _es_video
+prueba("el vídeo se reconoce por el dominio, no por el texto de la URL",
+       _es_video("https://www.youtube.com/watch?v=x") and _es_video("https://youtu.be/x")
+       and not _es_video("https://evil.com/?r=youtube.com")
+       and not _es_video("https://youtube.com.evil.com/x"))
+prueba("lee la ley aunque el OCR dañe el '°' o el punto",
+       normas.extraer("Ley N” 20.600 y Ley N*% 19,300", minimo=1)
+       == ["Ley 20.600 · Tribunales Ambientales", "Ley 19.300 · Bases del Medio Ambiente"],
+       str(normas.extraer("Ley N” 20.600 y Ley N*% 19,300", minimo=1)))
+prueba("la LOSMA por su sigla y por su número es una sola",
+       normas.extraer("Ley N° 20.417 y la LOSMA", minimo=2) == ["Ley 20.417 · LOSMA"])
+prueba("'D.S. 30' después de 'D.S. 30/2012' es el mismo decreto",
+       normas.extraer("D.S. N° 30/2012 y luego D.S. N° 30", minimo=2) == ["D.S. 30/2012"])
+prueba("un 'D.S. 0' del OCR no es un decreto", normas.extraer("D.S. N° 0 y D.S. 0", minimo=1) == [])
+prueba("en un texto corto basta una mención", normas.extraer("Ley N° 19.300") != []
+       and normas.extraer("Ley N° 19.300" + " x" * 13_000) == [])
 prueba("texto vacío no revienta", normas.extraer(None) == [] and normas.articulos("") == [])
 
 print("\n== rastro de la Corte Suprema ==")
@@ -143,6 +174,98 @@ prueba("el voto disidente no invierte el resultado",
 prueba("sin parte resolutiva devuelve None", controversias.resultado("texto cualquiera") is None)
 prueba("texto vacío no revienta", controversias.resultado(None) is None)
 
+print("\n== noticias del Primer Tribunal ==")
+from boletin.fuentes import _peso_noticia, _resultado_1ta, _rol_1ta, _roles_a_mano, fichas_1ta
+
+
+def noticia(id_, fecha, titulo, cuerpo):
+    return {"id": id_, "date": fecha + "T10:00:00", "link": f"https://1ta.cl/{id_}",
+            "title": {"rendered": titulo}, "content": {"rendered": f"<p>{cuerpo}</p>" + "<p>relleno </p>" * 40}}
+
+
+for titulo, peso in (("Tribunal Ambiental rechaza reclamación de minera", 3),
+                     ("Corte Suprema confirma sentencia del Tribunal", 1),
+                     ("Corte Suprema recibe visita de estudiantes", 0),
+                     ("Tribunal autoriza la clausura solicitada por la SMA", 2)):
+    prueba(f"peso {peso}: {titulo[:44]}", _peso_noticia(titulo, "") == peso, str(_peso_noticia(titulo, "")))
+for titulo, res in (("Tribunal autoriza clausura de planta", "acoge"),
+                    ("Tribunal acoge parcialmente reclamación", "acoge parcialmente"),
+                    ("Tribunal aprueba acuerdo de conciliación", "conciliación"),
+                    ("Tribunal rechaza demanda por daño ambiental", "rechaza")):
+    prueba(f"1TA {res}: {titulo[:40]}", _resultado_1ta(titulo, "") == res, str(_resultado_1ta(titulo, "")))
+prueba("manda el rol del cierre, no el del fallo anterior que cita",
+       _rol_1ta("Tribunal rechaza reclamación", "Tras lo resuelto en R-10-2020, se falló. Causa Rol R-147-2025")
+       == "R-147-2025")
+prueba("un expediente de la SMA no es un rol del tribunal",
+       _rol_1ta("Tribunal rechaza reclamación", "en el sancionatorio Rol D-118-2021") is None)
+N = [noticia(1, "2020-01-10", "Tribunal rechaza reclamación contra minera", "Causa Rol R-1-2019"),
+     noticia(2, "2021-05-02", "Corte Suprema confirma fallo del Tribunal", "Causa Rol R-1-2019"),
+     noticia(3, "2019-03-03", "Tribunal acoge reclamación de comunidad", "Sin rol a la vista")]
+fs = {f["rol"]: f for f in fichas_1ta(N, a_mano={3: "R-7-2018"})}
+prueba("agrupa por causa y usa el rol recuperado a mano", set(fs) == {"R-1-2019", "R-7-2018"}, str(set(fs)))
+prueba("la ficha es la del fallo y la Suprema queda como rastro",
+       fs["R-1-2019"]["id_noticia"] == 1 and "Corte Suprema: Corte Suprema confirma" in fs["R-1-2019"]["descripcion"])
+prueba("sin rol, la ficha enlaza la noticia",
+       next(fichas_1ta(N[2:], a_mano={}))["url_expediente"] == "https://1ta.cl/3")
+# '1TA-…' no es un rol: solo junta dos noticias de una misma causa que no lo dicen.
+prueba("cada rol recuperado a mano dice en qué se apoya",
+       all(v["segun"] or v.get("nota") or v["rol"].startswith("1TA-") for v in
+           json.loads(Path("datos/roles_1ta.json").read_text(encoding="utf-8")).values())
+       and len(_roles_a_mano()) > 40)
+
+print("\n== resultado y lugar ==")
+prueba("'se rechaza íntegramente la demanda'",
+       controversias.resultado("SE RESUELVE: Se rechaza íntegramente la demanda. Notifíquese.") == "rechaza")
+from boletin import faenas
+prueba("la razón social no arrastra saltos de línea",
+       faenas.empresa("Compañía Minera Los\n\nQuillayes S.A.")[0] == "Minera Los Quillayes",
+       str(faenas.empresa("Compañía Minera Los\n\nQuillayes S.A.")))
+for texto, region in (("Terminal ATI, Antofagasta Terminal Internacional, acopio de concentrado", "Antofagasta"),
+                      ("extracción de áridos en Canteras Lonco", "Biobío")):
+    r = faenas.ficha({"caratulado": texto, "descripcion": ""})["region_n"]
+    prueba(f"lugar: {texto[:40]} -> {region}", r == region, str(r))
+
+print("\n== mapa de regiones ==")
+GEO = json.loads(sitio.MAPA.read_text(encoding="utf-8"))
+prueba("el contorno trae las 16 regiones con el nombre del boletín",
+       set(GEO["regiones"]) == set(faenas.ORDEN_REGIONES), str(set(GEO["regiones"]) ^ set(faenas.ORDEN_REGIONES)))
+prueba("el contorno declara su datum", "SIRGAS-Chile" in GEO["sistema"])
+prueba("los tramos cortan donde dice la leyenda",
+       [sitio._tramo(n) for n in (0, 1, 5, 6, 15, 16, 30, 31, 200)] == [0, 1, 1, 2, 2, 3, 3, 4, 4])
+MAPA = sitio._svg_mapa([{"nombre": "Atacama", "n": 46}, {"nombre": "O'Higgins", "n": 1}, {"nombre": "Ñuble", "n": 0}])
+prueba("solo filtra la región que tiene fallos",
+       MAPA.count("data-filtro=") == 2 and 'data-valor="Atacama"' in MAPA and 'data-valor="Ñuble"' not in MAPA)
+prueba("escapa el apóstrofo y concuerda el singular", 'data-tip="O&#x27;Higgins · 1 fallo"' in MAPA)
+prueba("sin el contorno quedan las barras", sitio._svg_mapa([], ruta="no/existe.json") == "")
+
+print("\n== capa curada ==")
+from boletin import curado
+import tempfile
+with tempfile.TemporaryDirectory() as d, almacen.abrir(Path(d) / "c.db") as con:
+    base = dict(materia="Reclamaciones", caratulado="X", descripcion="", region=None, fecha_fallo="2020-01-01",
+                resuelve=None, url_pdf=None, url_expediente=None)
+    for rol, tit in (("R-1-2020", "Titular del tribunal"), ("R-2-2020", "Reescrito a mano"), ("R-3-2020", None)):
+        almacen.guardar(con, {**base, "fuente": "1ta", "rol": rol, "titular": tit, "resumen": None})
+    almacen.actualizar(con, 3, corte_sup="casación rol 1-2021", submaterias="Agua")
+    archivo = Path(d) / "curado.json"
+    archivo.write_text(json.dumps([{"fuente": "1ta", "rol": "R-9-2019", "titular": "Ya no la listan"}]))
+    crudo = {("1ta", "R-1-2020"): {"titular": "Titular del tribunal"}, ("1ta", "R-2-2020"): {"titular": "Original"}}
+    curado.exportar(con, archivo, raspado=crudo)
+    roles = [r["rol"] for r in json.loads(archivo.read_text(encoding="utf-8"))]
+    prueba("guarda lo reescrito y no lo que vuelve con el raspado",
+           "R-2-2020" in roles and "R-1-2020" not in roles, str(roles))
+    prueba("lo que se recalcula solo no abre una entrada", "R-3-2020" not in roles, str(roles))
+    prueba("conserva lo curado de una causa que el tribunal ya no lista", "R-9-2019" in roles, str(roles))
+    almacen.guardar(con, {**base, "fuente": "2ta", "rol": "R-4-2020", "titular": "Codelco y sus relaves", "resumen": None})
+    almacen.actualizar(con, 4, minero=1, empresa="Codelco", mineral="cobre", faena="Relaves|Glaciares")
+    curado.exportar(con, archivo, raspado=crudo)
+    prueba("del detalle minero guarda solo lo que decía el PDF",
+           curado.detalle(archivo)[("2ta", "R-4-2020")] == {"faena": "Relaves|Glaciares"},
+           str(curado.detalle(archivo)[("2ta", "R-4-2020")]))
+    antes = archivo.read_bytes()
+    curado.exportar(con, archivo, raspado=crudo)
+    prueba("exportar dos veces da el mismo archivo", archivo.read_bytes() == antes)
+
 print("\n== almacén ==")
 tmp = Path("/tmp/prueba_boletin.db")
 tmp.unlink(missing_ok=True)
@@ -176,8 +299,21 @@ else:
            q("SELECT COUNT(DISTINCT fuente) FROM sentencias") == len(FUENTES),
            f"{q('SELECT COUNT(DISTINCT fuente) FROM sentencias')} fuentes con datos "
            f"de {len(FUENTES)} registradas")
-    prueba("el 3TA aporta redactor y competencia",
-           q("SELECT COUNT(*) FROM sentencias WHERE fuente='3ta' AND redactor IS NULL") == 0)
+    # Solo las reclamaciones y demandas publican redactor: consultas,
+    # conciliaciones e inadmisibilidades no traen esa columna.
+    prueba("el 3TA aporta redactor en reclamaciones y demandas",
+           q("SELECT COUNT(*) FROM sentencias WHERE fuente='3ta' AND redactor IS NULL "
+             "AND materia IN ('Reclamaciones', 'Daño ambiental')") == 0)
+    prueba("el 3TA lee sus seis listados",
+           q("SELECT COUNT(DISTINCT materia) FROM sentencias WHERE fuente='3ta'") >= 5)
+    prueba("el 1TA cubre desde antes de 2020",
+           q("SELECT COUNT(*) FROM sentencias WHERE fuente='1ta' AND fecha_fallo < '2020-01-01'") > 10)
+    # El curado no se pierde al indexar sin PDF (el sitio publicado perdía las normas).
+    prueba("el índice de normas sobrevive sin texto íntegro",
+           q("SELECT COUNT(*) FROM sentencias WHERE normas IS NOT NULL") >= 30)
+    prueba("las mineras traen detalle: empresa y región en la mayoría",
+           q("SELECT COUNT(*) FROM sentencias WHERE minero=1 AND empresa IS NOT NULL") > mineras * 0.7
+           and q("SELECT COUNT(*) FROM sentencias WHERE minero=1 AND region_n IS NOT NULL") > mineras * 0.8)
     prueba("hay sentencias mineras", mineras > 50, f"{mineras}")
     prueba("las mineras son minoría del total", mineras < total, f"{mineras}/{total}")
     prueba("no hay roles duplicados por fuente",
@@ -241,6 +377,7 @@ else:
     prueba("no carga recursos externos salvo tipografías", not externas, str(externas))
     prueba("las tipografías tienen alternativa local",
            "Georgia" in h and "system-ui" in h)
+    prueba("el mapa trae las 16 regiones", h.count("<path class=\"m") == 16, str(h.count("<path class=\"m")))
     prueba("el buscador tiene índice en cada ficha", h.count("data-buscar=") == n)
     prueba("los enlaces a PDF son absolutos al tribunal",
            all(u.startswith("https://") for u in re.findall(r'href="([^"]*\.pdf)"', h)))

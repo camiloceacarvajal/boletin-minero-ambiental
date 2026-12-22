@@ -86,7 +86,8 @@ _FONDO = [
     ("acoge parcialmente", rf"acoger\s+(?:parcialmente|en\s+parte)\s+{_PRINCIPAL}|"
                            rf"acoger\s+{_PRINCIPAL}[^.]{{0,40}}?\s+(?:s[óo]lo|parcialmente)"),
     ("acoge",              rf"acoger\s+(?:en\s+todas\s+sus\s+partes\s+)?{_PRINCIPAL}"),
-    ("rechaza",            rf"rechazar\s+(?:en\s+todas\s+sus\s+partes\s+)?{_PRINCIPAL}"),
+    ("rechaza",            rf"rechazar\s+(?:en\s+todas\s+sus\s+partes\s+)?{_PRINCIPAL}|"
+                           rf"se\s+rechaza\s+(?:[íi]ntegramente\s+)?{_PRINCIPAL}"),
     ("inadmisible",        rf"declarar\s+(?:la\s+)?inadmisi\w+\s+(?:de\s+)?{_PRINCIPAL}"),
     ("autoriza",           r"autorizar\s+(?:la\s+)?medida|se\s+autoriza\s+la\s+medida"),
     ("aprueba",            r"aprobar\s+(?:la\s+)?(?:sanci[óo]n|avenimiento|conciliaci[óo]n)|"

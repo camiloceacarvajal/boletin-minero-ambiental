@@ -16,9 +16,15 @@ def texto_de_pdf(ruta, max_paginas=60):
     return _normalizar(salida.stdout)
 
 
+# Una tilde partida deja suelta la sílaba final: 'rechaz ó', 'acci ón', 'seg ún',
+# 'a ño'. Solo se pega si lo que sigue a la tilde son 0-2 letras y se acaba la
+# palabra: así 'el órgano', 'la última' o 'el área' no se funden en una sola.
+_TILDE_PARTIDA = re.compile(r"([^\W\d_]) (?=(?!él\b)[óáéíúñ][^\W\d_]{0,2}\b)")
+
+
 def _normalizar(t):
     """Las sentencias del PJUD vienen con el texto espaciado ('rechaz ó')."""
-    t = re.sub(r"(\w) (?=[óáéíúñ])", r"\1", t)      # corta la separación por tildes
+    t = _TILDE_PARTIDA.sub(r"\1", t)                 # corta la separación por tildes
     t = re.sub(r"\n{3,}", "\n\n", t)
     t = re.sub(r"[ \t]{2,}", " ", t)
     return t.strip()
@@ -35,16 +41,19 @@ def trozos_relevantes(texto, limite_chars=60_000):
 
 MINIMO_UTIL = 1500   # bajo esto, el PDF es una imagen escaneada sin capa de texto
 MINIMO_POR_PAGINA = 400   # una resolución de una página son ~900 caracteres
+MEDIA_MINIMA = 100   # un escaneo largo puede traer texto solo en la portada
 TIENE_OCR = shutil.which("tesseract") is not None and shutil.which("pdftoppm") is not None
 
 
 def es_escaneado(texto, paginas=None):
     """Un umbral fijo descarta documentos cortos legítimos: las resoluciones de
     una página rondan los 900 caracteres. Cuando se sabe cuántas páginas tiene,
-    el umbral se escala; si no, se usa el fijo."""
+    el umbral se escala; si no, se usa el fijo. En los largos cuenta además la
+    media: 2.000 caracteres para 86 páginas son la portada y 85 imágenes."""
     n = len((texto or "").strip())
     if paginas:
-        return n < min(MINIMO_UTIL, paginas * MINIMO_POR_PAGINA)
+        return n < max(min(MINIMO_UTIL, paginas * MINIMO_POR_PAGINA),
+                       min(paginas, 60) * MEDIA_MINIMA)
     return n < MINIMO_UTIL
 
 

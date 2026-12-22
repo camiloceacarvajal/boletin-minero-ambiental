@@ -13,6 +13,8 @@ on:
       - "boletin/**"
       - "plantillas/**"
       - "datos/curado.json"
+      - "datos/regiones.json"
+      - "datos/roles_1ta.json"
       - "cli.py"
       - ".github/workflows/publicar.yml"
   workflow_dispatch:
