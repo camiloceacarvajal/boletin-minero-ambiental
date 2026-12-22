@@ -203,18 +203,19 @@ LUGARES = [
                  r"pampa hermosa|salar del huasco|paguanta"),
     ("Antofagasta", r"salar de atacama|\bpeine\b|chuquicamata|escondida|zald[íi]var|spence|"
                     r"centinela|antucoya|lomas bayas|mantos blancos|ministro hales|radomiro tomic|"
-                    r"el abra|gabriela mistral|sierra gorda|el tesoro|atacama kozan"),
+                    r"el abra|gabriela mistral|sierra gorda|el tesoro|monturaqui|antofagasta terminal|tilopozo|punta negra"),
     ("Atacama", r"pascua[ -]lama|maricunga|la coipa|candelaria|caserones|mantoverde|mantos verde|"
                 r"alcaparrosa|ojos del salado|cerro negro norte|\bel salvador\b|paipote|"
-                r"salares norte|playa verde|fenix gold|f[ée]nix gold"),
+                r"salares norte|playa verde|f[ée]nix gold|atacama kozan|norte abierto|caspiche|salar de pedernales|minera maricunga"),
     ("Coquimbo", r"pelambres|caimanes|andacollo|el romeral|dominga|la higuera"),
     ("Valparaíso", r"divisi[óo]n andina|el soldado|chagres|ventanas|vizcachitas|putaendo"),
     ("Metropolitana", r"los bronces"),
     ("O'Higgins", r"el teniente"),
+    ("Biobío", r"canteras lonco"),
 ]
 _LUGARES = [(r, re.compile(p, re.I)) for r, p in LUGARES]
 _TRIBUNAL_SEDE = re.compile(r"Tribunal(?:es)?\s+Ambiental(?:es)?[^.]{0,40}?(?:Antofagasta|Santiago|"
-                            r"Valdivia)|Corte\s+de\s+Apelaciones\s+de\s+\w+", re.I)
+                            r"Valdivia)(?!\s+(?:Terminal|Minerals))|Corte\s+de\s+Apelaciones\s+de\s+\w+", re.I)
 
 
 def normalizar_region(txt):
@@ -226,6 +227,51 @@ def normalizar_region(txt):
         if any(v in p for v in variantes):
             return nombre
     return None
+
+
+# Texto que nombra una región sin situar el conflicto en ella: la sede del
+# tribunal, su jurisdicción (las cinco del norte, siempre en el mismo orden), la
+# ciudad donde se firma, y 'Atacama' dentro de otro nombre.
+_NO_SITUA = re.compile(
+    r"jurisdicci[óo]n[^.]{0,40}regiones[^.]*|"
+    r"\bEn\s+Antofagasta,?\s+(?:a|con|el)\b|Antofagasta\s+Minerals|"
+    r"(?:ONG|agrupaci[óo]n)\s+Atacama\s+\w+|Atacama\s+Kozan|Universidad\s+(?:de|Cat[óo]lica)[^.,]{0,30}", re.I)
+_ATACAMA_AJENA = re.compile(r"(?:San\s+Pedro|Salar|Desierto|Puna)\s+de\s+Atacama", re.I)
+
+
+def lugar(titulo, cuerpo=""):
+    """(región, comuna) de una noticia, por votos y no por la primera mención.
+
+    Una noticia nombra varias regiones: la sede del tribunal, la de otra causa,
+    'San Pedro de Atacama' (que es Antofagasta). Pesan más la 'Región de X'
+    explícita y la faena conocida; las comunas suman de a una; lo que está en el
+    titular vale triple.
+    """
+    votos, primera = {}, {}
+    for texto, factor in ((titulo or "", 3), (cuerpo or "", 1)):
+        faena = _TRIBUNAL_SEDE.sub(" ", texto)
+        for r, pat in _LUGARES:
+            if pat.search(faena):
+                votos[r] = votos.get(r, 0) + 4 * factor
+        limpio = _NO_SITUA.sub(" ", faena)
+        for c, r, pat in _COMUNAS:
+            m = pat.search(limpio)
+            # Antofagasta y Coquimbo son también el nombre de su región: ahí no
+            # delatan la comuna.
+            if m and not re.search(r"Regi[óo]n\s+de\s+$", limpio[:m.start()]):
+                votos[r] = votos.get(r, 0) + factor
+                primera.setdefault((r, c), m.start() + (0 if factor == 3 else 10_000))
+        limpio = _ATACAMA_AJENA.sub(" ", limpio)
+        for m in _REGION_TXT.finditer(limpio):
+            r = normalizar_region(m.group(1)[:25])
+            if r:
+                votos[r] = votos.get(r, 0) + 3 * factor
+    if not votos:
+        return None, None
+    # A igualdad, la que va primero de norte a sur: da igual cuál, pero siempre la misma.
+    region = max(votos, key=lambda r: (votos[r], -ORDEN_REGIONES.index(r)))
+    comunas = sorted((pos, c) for (r, c), pos in primera.items() if r == region)
+    return region, (comunas[0][1] if comunas else None)
 
 
 def _region_y_comuna(reg, texto):
@@ -275,7 +321,7 @@ def empresa(texto):
         return mejor[0], mejor[1]
     for m in _RAZON.finditer(t):
         nombre = re.sub(r"\s+(?:S\.?A|Ltda|Limitada|SpA|S\.?C\.?M|E\.?I\.?R\.?L)\.?$", "",
-                        m.group(2), flags=re.I).strip()
+                        " ".join(m.group(2).split()), flags=re.I).strip()
         if _NO_EMPRESA.match(nombre):
             continue
         tipo = m.group(1)

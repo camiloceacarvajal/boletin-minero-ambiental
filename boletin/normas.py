@@ -12,7 +12,7 @@ from collections import Counter
 LEY = re.compile(r"(?<!Decreto )\bLey\s*(?:N\s*[°º]?\s*)?(\d{1,3}\.?\d{3})\b", re.I)
 # Los D.L. van de 1 a 3.xxx y se escriben con punto de miles: '3.557' era 'D.L. 3'.
 DL = re.compile(r"\b(?:D\.?L\.?|Decreto\s+Ley)\s*(?:N\s*[°º]?\s*)?(\d\.\d{3}|\d{1,4})\b", re.I)
-DS = re.compile(r"\b(?:D\.?S\.?|Decreto\s+Supremo)\s*(?:N\s*[°º]?\s*)?(\d{1,4})\s*(?:/\s*(\d{4}))?", re.I)
+DS = re.compile(r"\b(?:D\.?S\.?|Decreto\s+Supremo)\s*(?:N\s*[°º]?\s*)?(?!0\b)(\d{1,4})\s*(?:/\s*(\d{4}))?", re.I)
 # 'artículo 17', 'artículos 17 y 18', y también la abreviatura 'art. 17' / 'arts. 17',
 # que es como más se cita en los fallos y antes no se contaba.
 ART = re.compile(r"\b(?:art[íi]culos?|arts?\.)\s*(\d{1,4})\s*(?:(bis|ter|qu[áa]ter)\b)?"
@@ -58,6 +58,8 @@ CUERPOS = {
     r"c[óo]digo de miner[íi]a": "Código de Minería",
     r"c[óo]digo tributario": "Código Tributario",
     r"constituci[óo]n pol[íi]tica": "Constitución",
+    # Los fallos la nombran una vez por su número y después solo por la sigla.
+    r"\blosma\b|ley org[áa]nica de la superintendencia": "Ley 20.417 · LOSMA",
 }
 
 # Las leyes que de verdad importan en lo ambiental-minero
@@ -83,10 +85,26 @@ def _norm(n):
     return f"{n[:-3]}.{n[-3:]}" if len(n) > 3 else n
 
 
-def extraer(texto, minimo=2):
-    """Normas citadas al menos `minimo` veces, de la más citada a la menos."""
+# El OCR casi nunca lee el '°': 'Ley N” 20.600', 'Ley N*% 19,300', 'art. 17 N* 3'.
+_GRADO_OCR = re.compile(r"\bN\s?[°º*”“\"%?'’]{1,3}\s?(?=\d)")
+_LEY_COMA = re.compile(r"(\bLey\s+(?:N°\s*)?\d{2}),(?=\d{3}\b)", re.I)
+
+
+def _sin_ruido_ocr(texto):
+    return _LEY_COMA.sub(r"\1.", _GRADO_OCR.sub("N° ", texto))
+
+
+def extraer(texto, minimo=None):
+    """Normas citadas al menos `minimo` veces, de la más citada a la menos.
+
+    En una sentencia larga se piden dos menciones, para no indexar una ley que
+    solo aparece de paso; una resolución de pocas páginas las nombra una vez.
+    """
     if not texto:
         return []
+    if minimo is None:
+        minimo = 2 if len(texto) > 25_000 else 1
+    texto = _sin_ruido_ocr(texto)
     cuenta = Counter()
 
     for m in LEY.finditer(texto):
@@ -94,9 +112,16 @@ def extraer(texto, minimo=2):
         cuenta[CONOCIDAS.get(n, f"Ley {n}")] += 1
     for m in DL.finditer(texto):
         cuenta[f"D.L. {m.group(1)}"] += 1
-    for m in DS.finditer(texto):
-        anio = f"/{m.group(2)}" if m.group(2) else ""
-        cuenta[f"D.S. {m.group(1)}{anio}"] += 1
+    # 'D.S. 30/2012' la primera vez y 'D.S. 30' después: es el mismo decreto.
+    decretos = [m.groups() for m in DS.finditer(texto)]
+    anios = {}
+    for num, anio in decretos:
+        if anio:
+            anios.setdefault(num, Counter())[anio] += 1
+    for num, anio in decretos:
+        if not anio and len(anios.get(num, ())) == 1:
+            anio = next(iter(anios[num]))
+        cuenta[f"D.S. {num}/{anio}" if anio else f"D.S. {num}"] += 1
     for patron, etiqueta in CUERPOS.items():
         n = len(re.findall(patron, texto, re.I))
         if n:
@@ -115,6 +140,7 @@ def articulos(texto, tope=8):
     """
     if not texto:
         return []
+    texto = _sin_ruido_ocr(texto)
     cuenta, leyes = Counter(), {}
     for m in ART.finditer(texto):
         num, suf, ordinal = m.group(1), m.group(2), m.group(3)

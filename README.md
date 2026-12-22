@@ -35,7 +35,7 @@ solo sin servidor ni base de datos:
 | | Qué es | Dónde vive |
 |---|---|---|
 | **Raspado** | rol, carátula, fecha, región, enlaces | se vuelve a pedir al tribunal en cada corrida; copia de respaldo en `datos/raspado/` |
-| **Curado** | doctrina y resumen redactados, normas y artículos extraídos del PDF, rastro de la Corte Suprema | versionado en `datos/curado.json` |
+| **Curado** | doctrina y resumen redactados, normas y artículos extraídos del PDF, la empresa, el mineral y el tema que solo dice el PDF, rastro de la Corte Suprema | versionado en `datos/curado.json` |
 
 Cada día, GitHub Actions raspa los tres tribunales, vuelca encima la capa curada,
 clasifica, indexa y despliega en Pages. No descarga ni un PDF, porque todo lo que
@@ -106,15 +106,17 @@ Cada paso es idempotente: se puede cortar y retomar sin duplicar nada.
 
 | | Aporta | Sentencias | Mineras |
 |---|---|---|---|
-| **1.º T.A.** Antofagasta (`1ta`) | Titular y resumen **ya redactados por el tribunal** en su sala de prensa | 128 | 59 (46 %) |
+| **1.º T.A.** Antofagasta (`1ta`) | Titular y resumen **ya redactados por el tribunal** en su sala de prensa | 130 | 58 (45 %) |
 | **2.º T.A.** Santiago (`2ta`) | Tabla estructurada, resultado publicado y PDF íntegro | 455 | 77 (17 %) |
 | **3.º T.A.** Valdivia (`3ta`) | **Ministro redactor**, competencia del art. 17 y vídeo de los alegatos | 391 | 9 (2 %) |
 
 El 1.º T.A. no tiene listado de sentencias: se lee el archivo completo de su sala
 de prensa por la API pública de WordPress (`/wp-json/wp/v2/posts`, más de 1.600
 noticias desde 2014), se quedan las que informan un fallo y se agrupan por rol.
-El rol sale del texto de la noticia; las más antiguas no lo traen y se muestran
-como «s/rol». El enlace al expediente apunta a su portal judicial; el sistema
+El rol sale del texto de la noticia. Las más antiguas no lo traen: se recuperó a
+mano cruzando partes, proyecto y fechas con los avisos y audiencias del propio
+tribunal, y `datos/roles_1ta.json` guarda en qué noticias se apoya cada uno. Las
+pocas que siguen sin rol se muestran como «s/rol». El enlace al expediente apunta a su portal judicial; el sistema
 de tramitación en sí no se raspa.
 
 Del 3.º T.A. se leen seis listados: reclamaciones, demandas por daño ambiental,

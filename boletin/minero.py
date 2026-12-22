@@ -11,7 +11,7 @@ FUERTE = re.compile(r"""
  relave|tranque\ de\ relave|dep[óo]sito\ de\ relaves|
  pila\ de\ lixiviaci|planta\ de\ beneficio|sondajes?\ de\ prospecci|
  prospecci[óo]n\ minera|exploraci[óo]n\ minera|
- rajo\ (abierto|open)|pirquin|sernageomin|
+ rajo\ (abierto|open)|pirquin|
  codelco|collahuasi|pelambres|caserones|
  anglo\ american|antofagasta\ minerals|barrick|kinross|albemarle|
  \bsqm\b|lundin|quebrada\ blanca|ministro\ hales|
@@ -26,6 +26,11 @@ FUERTE = re.compile(r"""
  compa[ñn][íi]a\ minera|sociedad\ contractual\ minera|\bscm\b|
  cat[óo]dos\ de\ cobre|concentrado\ de\ cobre
 """, re.I | re.X)
+
+# 'Sernageomin' no basta: informa sobre cualquier falla geológica, y con él
+# entraba el relleno sanitario Santa Inés. La 'trashumancia minera' es una
+# costumbre que se alega contra parques solares, no una faena.
+NO_CUENTA = re.compile(r"trashumancia\s+minera", re.I)
 
 # Nombres de faena que también son apellidos, topónimos o palabras corrientes:
 # 'Edificio Centinela' (una multa por ruidos en Providencia), 'quebrada
@@ -59,7 +64,7 @@ CONTEXTO = re.compile(r"\b(extracci[óo]n|yacimiento|mineral|explotaci[óo]n|"
 
 
 def es_minero(texto):
-    t = texto or ""
+    t = NO_CUENTA.sub(" ", texto or "")
     if FUERTE.search(t) or RAZON_SOCIAL.search(t):
         return True
     if AMBIGUO.search(t) and CONTEXTO_MINERO.search(AMBIGUO.sub(" ", t)):

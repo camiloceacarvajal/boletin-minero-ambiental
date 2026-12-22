@@ -19,14 +19,18 @@
   python3 cli.py reportar --dias 7   # reporte del periodo, listo para PDF
 """
 import argparse
+import os
+import re
 import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from boletin import almacen, documentos, fuentes, sitio
 
 BASE = Path(__file__).parent
 DB = BASE / "boletin.db"
-PDFS = BASE / "pdfs"
+# Cientos de megas: BOLETIN_PDFS permite dejarlos en otro disco.
+PDFS = Path(os.environ.get("BOLETIN_PDFS") or BASE / "pdfs")
 
 
 def ingestar(args):
@@ -54,15 +58,25 @@ def ingestar(args):
     print(f"{len(registros)} sentencias en {origen}, {nuevas} nuevas")
 
 
+def _nombre_pdf(fuente, rol):
+    """Nombre de archivo válido también en exFAT, que no admite ':'.
+
+    El 2TA escribe roles como 'R-51-2014 Acumula causas: R-55-2014 R-71-2015'.
+    """
+    return f"{fuente}_{re.sub(r'[^A-Za-z0-9.-]+', '_', rol)[:120]}.pdf"
+
+
 def bajar(args):
     with almacen.abrir(DB) as con:
         pend = con.execute(
-            "SELECT id, rol, url_pdf FROM sentencias "
+            "SELECT id, fuente, rol, url_pdf FROM sentencias "
             "WHERE ruta_pdf IS NULL AND url_pdf IS NOT NULL "
             + ("AND minero = 1 " if args.minero else "")
             + "ORDER BY puntaje_min DESC, fecha_fallo DESC LIMIT ?", (args.n,)).fetchall()
         for f in pend:
-            destino = PDFS / f"{f['rol'].replace(' ', '_')}.pdf"
+            # El rol se repite entre tribunales (D-11-2021 está en dos): sin la
+            # fuente en el nombre, uno se quedaría con el PDF del otro.
+            destino = PDFS / _nombre_pdf(f['fuente'], f['rol'])
             try:
                 fuentes.descargar_pdf(f["url_pdf"], destino)
                 almacen.actualizar(con, f["id"], ruta_pdf=str(destino))
@@ -154,23 +168,36 @@ def ocr(args):
     if not documentos.TIENE_OCR:
         sys.exit("falta OCR: sudo apt install tesseract-ocr-spa poppler-utils")
     n = 0
+    # Un tesseract por documento y varios documentos a la vez: rinde mucho más
+    # que dejar que cada uno abra sus propios hilos.
+    os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+
+    def leer(f):
+        t = documentos.ocr(f["ruta_pdf"])
+        return t, documentos.es_escaneado(t, documentos._paginas(f["ruta_pdf"]))
+
     with almacen.abrir(DB) as con:
         pend = con.execute(
             "SELECT id, rol, ruta_pdf FROM sentencias WHERE estado_texto = 'escaneado' "
             + ("AND minero = 1 " if args.minero else "")
             + "ORDER BY fecha_fallo DESC LIMIT ?", (args.n,)).fetchall()
-        for f in pend:
-            try:
-                t = documentos.ocr(f["ruta_pdf"])
-                if documentos.es_escaneado(t, documentos._paginas(f["ruta_pdf"])):
+        with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as grupo:
+            tareas = {grupo.submit(leer, f): f for f in pend}
+            # La base se escribe solo desde este hilo, a medida que terminan.
+            for tarea in as_completed(tareas):
+                f = tareas[tarea]
+                try:
+                    t, vacio = tarea.result()
+                except Exception as e:
+                    print(f"  --  {f['rol']}: {type(e).__name__}", file=sys.stderr)
+                    continue
+                if vacio:
                     almacen.actualizar(con, f["id"], estado_texto="ocr_fallido")
                     print(f"  --  {f['rol']}: el OCR no sacó texto útil")
                     continue
                 almacen.actualizar(con, f["id"], texto=t, estado_texto="ocr")
                 n += 1
-                print(f"  ok  {f['rol']}  ({len(t):,} caracteres por OCR)")
-            except Exception as e:
-                print(f"  --  {f['rol']}: {type(e).__name__}", file=sys.stderr)
+                print(f"  ok  {f['rol']}  ({len(t):,} caracteres por OCR)", flush=True)
     print(f"{n} sentencias rescatadas por OCR")
 
 
@@ -182,7 +209,8 @@ def indexar(args):
     de la capa curada y aquí NO se tocan. Antes se pisaban con NULL y el sitio
     publicado perdía el índice de normas entero.
     """
-    from boletin import controversias, faenas, materias, normas
+    from boletin import controversias, curado, faenas, materias, normas
+    del_pdf = curado.detalle()
     n = 0
     with almacen.abrir(DB) as con:
         filas = con.execute("SELECT * FROM sentencias").fetchall()
@@ -207,8 +235,11 @@ def indexar(args):
             if cs != f["corte_sup"]:
                 campos["corte_sup"] = cs
             # Detalle minero: empresa, mineral, faena, proyecto y región. Sale de
-            # lo raspado, así que se recalcula siempre, también sin PDF.
+            # lo raspado, así que se recalcula siempre, también sin PDF; lo que
+            # solo decía el PDF lo pone la capa curada.
             campos.update(faenas.ficha({**dict(f), "texto": largo}))
+            if f["minero"] and not largo:
+                campos.update(del_pdf.get((f["fuente"], f["rol"]), {}))
             if campos:
                 almacen.actualizar(con, f["id"], **campos)
             n += 1
