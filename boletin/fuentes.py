@@ -195,15 +195,15 @@ ROL_PORTAL = re.compile(r"ver-causa\.html\?rol=([RDSC])-(\d{1,4})-(\d{4})", re.I
 # contra' o 'presentada': el filtro viejo descartaba por esas palabras fallos
 # como 'Se rechaza reclamación en contra del proyecto minero Playa Verde'.
 DECISION_TITULO = re.compile(
-    r"\b(rechaz(?:a|ó|an|aron)|acog(?:e|en|ió|ieron)|dicta(?:n)?\s+sentencia|"
+    r"^acuerdo\s+de\s+conciliaci[óo]n\s+entre|"
+    r"\b(?:rechaz(?:a|ó|an|aron)|acog(?:e|en|ió|ieron)|dicta(?:n)?\s+sentencia|"
     r"(?:fue|fueron|es|son)\s+(?:rechazad|acogid|desestimad)[ao]s?|no\s+da\s+pie|"
     r"ratific\w*|confirm(?:a|ó|an)|anul(?:a|ó|ar)|invalid(?:a|ó)|desestim\w*|respalda|valida|"
     r"descarta(?:n)?|conden(?:a|ó)|deja\s+sin\s+efecto|deber[áa]\s+pagar\s+multa|"
     r"no\s+logra\s+revertir|aprobar\s+la\s+clausura|resuelve\s+reclamaci|"
     r"se\s+mantiene\s+sentencia|aprueba(?:n)?\s+sanci[óo]n|"
     # Una conciliación aprobada tiene fuerza de sentencia (art. 44, Ley 20.600).
-    r"aprueba(?:n)?\s+(?:la\s+|modificaci[óo]n\s+de\s+)?(?:acuerdo\s+(?:de\s+)?)?(?:conciliaci|avenimiento)|"
-    r"^acuerdo\s+de\s+conciliaci[óo]n\s+entre)", re.I)
+    r"aprueba(?:n)?\s+(?:la\s+|modificaci[óo]n\s+de\s+)?(?:acuerdo\s+(?:de\s+)?)?(?:conciliaci|avenimiento))", re.I)
 # Decisiones que no cierran la causa pero sí sientan criterio: cautelares y
 # medidas de la SMA que necesitan la venia del tribunal.
 CAUTELAR_TITULO = re.compile(
