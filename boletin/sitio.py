@@ -345,7 +345,7 @@ def portada_sitio(filas, destino, plantillas="plantillas", reporte="reporte.html
         n_empresas=len({s["empresa"] for s in ss if s.get("empresa")}),
         anio_min=anios[0] if anios else None, anio_max=anios[-1] if anios else None,
         recientes=ss[:6], minerales=mins.most_common(6),
-        reporte=reporte,
+        reporte=reporte, hay_mapa=MAPA.exists(),
         generado=_en_palabras(date.today().isoformat()))
     salida = Path(destino)
     salida.parent.mkdir(parents=True, exist_ok=True)

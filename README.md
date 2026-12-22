@@ -9,19 +9,27 @@
 
 Ingesta, clasifica, indexa y publica las sentencias de los tres tribunales
 ambientales de Chile sobre faenas, concesiones y proyectos mineros.
-**145 fallos mineros, de 974 sentencias revisadas**, cada uno con su empresa,
+**144 fallos mineros, de 977 sentencias revisadas**, cada uno con su empresa,
 mineral, región y tema minero. Se actualiza solo cada día.
 
-![El boletín generado](docs/boletin.png)
+[![Portada del boletín, con el total de fallos mineros y su resultado](docs/boletin.png)](https://camiloceacarvajal.github.io/boletin-minero-ambiental/veta.html)
+
+### El mapa: dónde se litiga
+
+[<picture><source media="(prefers-color-scheme: dark)" srcset="docs/mapa-oscuro.png"><img alt="Mapa de Chile por región, teñido según el número de fallos mineros, junto a las barras de cada región; Atacama encabeza con 46" src="docs/mapa-claro.png"></picture>](https://camiloceacarvajal.github.io/boletin-minero-ambiental/veta.html#mapa)
+
+En el sitio, tocar una región deja solo sus fallos:
+**[abrir el mapa](https://camiloceacarvajal.github.io/boletin-minero-ambiental/veta.html#mapa)**.
+Imagen del 21 de diciembre de 2026; mapa esquemático y sin valor legal.
 
 | | |
 |---|---|
 | Fuentes | 1.º T.A. Antofagasta · 2.º T.A. Santiago · 3.º T.A. Valdivia |
-| Base | 974 sentencias (2014–2026), 145 clasificadas como mineras |
-| Detalle minero | 57 grupos mineros, mineral, faena o proyecto, región ordenada de norte a sur, tema del conflicto |
+| Base | 977 sentencias (2014–2026), 144 clasificadas como mineras |
+| Detalle minero | 56 empresas o grupos mineros, mineral, faena o proyecto, región ordenada de norte a sur, tema del conflicto |
 | Salida | portada + boletín con seis gráficos que filtran las fichas, y reporte imprimible; sin dependencias |
 | Coste | **cero**: ni API de pago ni servidor. GitHub Pages + Actions |
-| Pruebas | 101, más validación del dato curado en cada `push` |
+| Pruebas | 141, más validación del dato curado en cada `push` |
 
 Mismo modelo de producto que [La Quinta Sala](https://laquintasala.cl) —boletín
 de jurisprudencia por suscripción—, resuelto en Python y sin modelo de lenguaje
@@ -52,7 +60,7 @@ Si aparece una causa minera nueva sin doctrina, la corrida lo anuncia con un
 **La fuente de la Corte Suprema está cerrada.** `juris.pjud.cl` tiene
 `Disallow: /` para todo agente y su buscador va tras reCAPTCHA. En vez de
 forzarlo, el proyecto se apoya en los tribunales ambientales, que publican
-abierto — y recupera rastro de la Corte por la puerta lateral: 34 de las 145
+abierto — y recupera rastro de la Corte por la puerta lateral: 34 de las 144
 causas llevan el rol de casación, el fallo completo anexado al PDF del tribunal o
 la nota de prensa del 1.º T.A. sobre lo que resolvió la Corte.
 
@@ -174,7 +182,7 @@ tiene valor legal, y no dibuja las islas oceánicas ni el Territorio Chileno Ant
 python3 pruebas.py
 ```
 
-101 pruebas: clasificador minero (con falsos positivos reales como «Edificio
+141 pruebas: clasificador minero (con falsos positivos reales como «Edificio
 Centinela»), normas y artículos con su ley, rastro de la Corte Suprema,
 normalización de PDF, tabla de contenidos, idempotencia del almacén, integridad
 de la base real (que el índice de normas sobreviva sin PDF, que las mineras
@@ -194,18 +202,18 @@ iframe en `/reporte-semanal/`, con 88 sentencias de una semana. Campos: `sala`,
 
 | | La Quinta Sala | La Veta |
 |---|---|---|
-| Sentencias | 88 (una semana) | 145 mineras (2014-2026) |
-| Doctrina de una línea | 88/88 | 138/145 |
-| Resumen | 88/88 | 138/145 |
-| Rol de la causa | **no** | 119 (26 noticias antiguas del 1.º T.A. no lo traen) |
-| Fecha del fallo | solo el rango semanal | 144 |
-| Región | **no** | 134 |
-| Empresa o grupo minero | **no** | 127 |
-| Mineral | **no** | 116 |
+| Sentencias | 88 (una semana) | 144 mineras (2014-2026) |
+| Doctrina de una línea | 88/88 | 144/144 |
+| Resumen | 88/88 | 144/144 |
+| Rol de la causa | **no** | 144 (en noticias antiguas del 1.º T.A. se dedujo; ver `datos/roles_1ta.json`) |
+| Fecha del fallo | solo el rango semanal | 143 |
+| Región | **no** | 143 |
+| Empresa o grupo minero | **no** | 131 |
+| Mineral | **no** | 129 |
 | Enlace a la sentencia | **no** | 80 |
-| Enlace al expediente | **no** | 101 |
-| Normas citadas | a mano | del texto íntegro (40) |
-| Artículos indexados | **no** | 61 |
+| Enlace al expediente | **no** | 100 |
+| Normas citadas | a mano | del texto íntegro (80) |
+| Artículos indexados | **no** | 70 |
 | Rastro de la Corte Suprema | **no** | 34 |
 | Ministro redactor | **no** | 8 (solo 3.º T.A.) |
 | Vídeo de los alegatos | **no** | 4 |
@@ -220,23 +228,21 @@ qué fallos aplican el art. 17 N° 8 de la Ley 20.600 y obtener la respuesta.
 
 **Dónde nos ganan: la profundidad del texto, y quién lo firma.**
 
-La cobertura está casi pareja —138 de 145 con doctrina y resumen redactados
-leyendo la parte resolutiva de cada fallo; las 7 que faltan son causas recién
-incorporadas, que se muestran con su carátula y la marca «Doctrina pendiente»—.
-Lo que sigue sin estar parejo es el fondo:
+La cobertura está pareja: las 144 causas tienen doctrina y resumen. Lo que sigue
+sin estar parejo es el fondo:
 
-- Sus resúmenes promedian **740 caracteres**; los nuestros, **407**. Casi la mitad.
+- Sus resúmenes promedian **740 caracteres**; los nuestros, **488**. Dos tercios.
   Los suyos explican el razonamiento; los nuestros dicen qué se discutió y cómo
   terminó.
-- Sus doctrinas promedian 124 caracteres y las nuestras 96, por la misma razón.
+- Sus doctrinas promedian 124 caracteres y las nuestras 100, por la misma razón.
 - Y la diferencia que ninguna métrica recoge: **las suyas las escribe un abogado.**
-  Las nuestras las escribió un modelo leyendo el fallo. Están ancladas al
-  resolutivo y no inventan, pero antes de que alguien litigue con esto delante,
-  un abogado tiene que revisarlas.
+  Las nuestras las escribió un modelo leyendo el fallo o, donde no hay PDF, lo que
+  el tribunal publicó de él. Antes de que alguien litigue con esto delante, un
+  abogado tiene que revisarlas.
 
-Eso no lo cierra más código. Lo que sí cierra el código es el otro hueco: 65 de
-las 145 causas no publican PDF —solo enlace al expediente o la noticia—, y por eso
-el índice de normas llega a 40 y no a 145.
+Eso no lo cierra más código. Lo que sí cierra el código es el otro hueco: 64 de
+las 144 causas no publican PDF —solo enlace al expediente o la noticia—, y por eso
+el índice de normas llega a 80 y no a 144.
 
 ## PDF escaneados
 
@@ -245,17 +251,17 @@ texto. `extraer` los detecta y los marca `estado_texto='escaneado'` en vez de
 guardar una cadena vacía; `ocr` los rescata con tesseract en español. Es lento
 (1-3 s por página), así que va como paso aparte y opcional.
 
-## Dónde quedó (18 de diciembre de 2026)
+## Dónde quedó (21 de diciembre de 2026)
 
-**145 sentencias mineras de 974 en la base, 138 con doctrina y resumen redactados.**
+**144 sentencias mineras de 977 en la base, todas con doctrina y resumen.**
 
 | | |
 |---|---|
-| doctrina + resumen | 138 / 145 |
-| con empresa / mineral / región | 127 / 116 / 134 |
-| texto íntegro | 72 |
+| doctrina + resumen | 144 / 144 |
+| con empresa / mineral / región | 131 / 129 / 143 |
+| texto íntegro | 80 |
 | rastro de la Corte Suprema | 34 |
-| artículos indexados | 61 |
+| artículos indexados | 70 |
 | con vídeo de alegatos | 4 |
 
-Tres tribunales, 974 sentencias en la base. `pruebas.py`: 101 pruebas.
+Tres tribunales, 977 sentencias en la base. `pruebas.py`: 141 pruebas.

@@ -270,7 +270,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
     </svg>
     <strong>LA VETA</strong>
   </a>
-  <nav aria-label="Secciones"><a href="#panorama">Panorama</a><a href="#fallos">Fallos</a><a href="#metodo">Método</a></nav>
+  <nav aria-label="Secciones"><a href="#panorama">Panorama</a>{% if p.svg_mapa %}<a href="#mapa">Mapa</a>{% endif %}<a href="#fallos">Fallos</a><a href="#metodo">Método</a></nav>
   <button class="tema" id="tema" title="Cambiar tema" aria-label="Cambiar tema">◐</button>
 </header>
 
@@ -279,7 +279,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
     <p class="sobre">Boletín de jurisprudencia · actualizado el {{ generado }}</p>
     <h1 id="titulo">Jurisprudencia <em>minero-ambiental</em> de Chile</h1>
     <p class="bajada">{{ bajada }}</p>
-    <div class="cta"><a class="btn" href="#fallos">Ver los {{ total }} fallos →</a><a class="btn sec" href="#panorama">Panorama minero</a></div>
+    <div class="cta"><a class="btn" href="#fallos">Ver los {{ total }} fallos →</a>{% if p.svg_mapa %}<a class="btn sec" href="#mapa">Ver el mapa</a>{% endif %}<a class="btn sec" href="#panorama">Panorama minero</a></div>
   </div>
   <div class="cifra-heroe">
     <b>{{ total }}</b>
@@ -318,7 +318,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
         </tbody></table></details>
     </div>
 
-    <div class="tarjeta alta norte-sur">
+    <div class="tarjeta alta norte-sur" id="mapa">
       <h3>De norte a sur</h3>
       <p class="sub">Fallos por región, ordenadas por latitud</p>
       <div class="cuerpo{% if not p.svg_mapa %} solo{% endif %}">
@@ -341,7 +341,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
         simplificados. No incluye las islas oceánicas ni el Territorio Chileno Antártico.</p>{% endif %}
       </div>
       </div>
-      {% if p.sin_region %}<p class="nota">{{ p.sin_region }} fallos sin región identificable en lo publicado.</p>{% endif %}
+      {% if p.sin_region %}<p class="nota">{{ p.sin_region }} fallo{{ "" if p.sin_region == 1 else "s" }} sin región identificable en lo publicado.</p>{% endif %}
       <details class="tabla"><summary>Ver como tabla</summary>
         <table><thead><tr><th>Región</th><th>Latitud</th><th>Fallos</th></tr></thead><tbody>
         {% for r in p.por_region %}<tr><td>{{ r.nombre }}</td><td>{{ r.lat }}° S</td><td>{{ r.n }}</td></tr>{% endfor %}

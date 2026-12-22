@@ -378,6 +378,12 @@ else:
     prueba("las tipografías tienen alternativa local",
            "Georgia" in h and "system-ui" in h)
     prueba("el mapa trae las 16 regiones", h.count("<path class=\"m") == 16, str(h.count("<path class=\"m")))
+    internos = set(re.findall(r'href="#([\w-]+)"', h))
+    portada = Path("publico/index.html")
+    if portada.exists():
+        internos |= set(re.findall(r'href="veta\.html#([\w-]+)"', portada.read_text(encoding="utf-8")))
+    rotos = sorted(x for x in internos if f'id="{x}"' not in h)
+    prueba("los accesos de la portada y del menú llegan a una sección", "mapa" in internos and not rotos, str(rotos))
     prueba("el buscador tiene índice en cada ficha", h.count("data-buscar=") == n)
     prueba("los enlaces a PDF son absolutos al tribunal",
            all(u.startswith("https://") for u in re.findall(r'href="([^"]*\.pdf)"', h)))
