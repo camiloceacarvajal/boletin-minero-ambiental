@@ -481,7 +481,8 @@ else:
     prueba("ninguna ficha se ve abierta sin pedirla", "[hidden]{display:none" in h)
     import csv as _csv, json as _json, xml.etree.ElementTree as _ET
     pub = p.parent
-    filas_csv = list(_csv.DictReader(open(pub / "datos/fallos-mineros.csv", encoding="utf-8-sig")))
+    with open(pub / "datos/fallos-mineros.csv", encoding="utf-8-sig") as _f:
+        filas_csv = list(_csv.DictReader(_f))
     prueba("el CSV trae una fila por ficha", len(filas_csv) == n, f"{len(filas_csv)} vs {n}")
     prueba("el JSON trae lo mismo que el CSV",
            _json.loads((pub / "datos/fallos-mineros.json").read_text())["total"] == len(filas_csv))

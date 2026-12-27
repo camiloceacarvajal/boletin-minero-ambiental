@@ -111,8 +111,8 @@ def bloques(c):
             f"{c['regiones']} regiones de norte a sur, tema del conflicto |",
             f"| Historia de la causa | {c['historia']} causas con sus cautelares, conciliaciones y lo que "
             "dijo la Corte Suprema, en una sola ficha |",
-            "| Salida | portada, boletín con mapa y seis gráficos que filtran las fichas, reporte imprimible, "
-            "datos abiertos (CSV, JSON) y RSS |",
+            ("| Salida | portada, boletín con mapa y seis gráficos que filtran las fichas, reporte imprimible, "
+             "datos abiertos (CSV, JSON) y RSS |"),
             "| Coste | **cero**: ni API de pago ni servidor. GitHub Pages + Actions |",
             f"| Pruebas | {pruebas} |"]),
         "fuentes": "\n".join(
@@ -140,8 +140,8 @@ def bloques(c):
             f"| Vídeo de los alegatos | **no** | {c['video']} |",
             "| Datos abiertos | **no** | CSV, JSON y RSS |",
             "| Mapa y gráficos | **no** | mapa por región y 6 gráficos, que filtran las fichas |",
-            "| Filtros | sala, resultado | tribunal, resultado, PDF, Corte Suprema, región, mineral, "
-            "empresa, tema, año, 9 materias |"]),
+            ("| Filtros | sala, resultado | tribunal, resultado, PDF, Corte Suprema, región, mineral, "
+             "empresa, tema, año, 9 materias |")]),
         "profundidad": (
             f"- Sus resúmenes promedian **{LQS['largo_resumen']} caracteres**; los nuestros, "
             f"**{c['largo_resumen']}**.\n"
