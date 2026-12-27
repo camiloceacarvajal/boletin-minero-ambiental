@@ -15,6 +15,7 @@ on:
       - "datos/curado.json"
       - "datos/regiones.json"
       - "datos/roles_1ta.json"
+      - "datos/correcciones.json"
       - "cli.py"
       - ".github/workflows/publicar.yml"
   workflow_dispatch:
@@ -43,7 +44,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq poppler-utils
-          pip install -q requests beautifulsoup4 lxml jinja2
+          pip install -q -r requirements.txt
 
       - name: Raspar los tres tribunales
         run: |
@@ -83,13 +84,16 @@ jobs:
                   print(f"  {fuente}  {rol}  {fecha}  {(car or '')[:70]}")
           PY
 
-      - name: Guardar respaldo del raspado en el repositorio
+      - name: Rehacer las cifras del README
+        run: python3 cli.py cifras
+
+      - name: Guardar respaldo del raspado y las cifras en el repositorio
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add datos/raspado/*.json
+          git add datos/raspado/*.json README.md
           if ! git diff --staged --quiet; then
-            git commit -m "chore: actualiza raspado diario de tribunales [skip ci]"
+            git commit -m "chore: actualiza raspado diario y cifras del README [skip ci]"
             git pull --rebase origin main
             git push
           else

@@ -4,6 +4,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ titulo }}</title>
 <meta name="description" content="{{ bajada }}">
+<link rel="canonical" href="{{ sitio }}{{ pagina }}">
+<link rel="alternate" type="application/rss+xml" title="La Veta: fallos mineros" href="feed.xml">
+<meta property="og:title" content="{{ titulo }}">
+<meta property="og:description" content="{{ bajada }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ sitio }}{{ pagina }}">
+<meta property="og:image" content="{{ sitio }}og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:locale" content="es_CL">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -245,6 +255,20 @@ article:hover h3 a{background-size:100% 1.5px}
 .pill{font-size:.72rem;background:var(--cobre-suave);color:var(--cobre-fuerte);border-radius:5px;padding:.15rem .45rem;font-weight:500}
 .pill.mono{font-family:ui-monospace,Menlo,monospace;font-size:.68rem}
 .det p{margin:0;font-size:.85rem;color:var(--suave)}
+[hidden]{display:none!important}
+article{scroll-margin-top:17rem}
+@media (max-width:720px){article{scroll-margin-top:1rem}}
+article:target{outline:2px solid var(--cobre);outline-offset:3px}
+.det.ancho{grid-column:1/-1}
+.hitos{list-style:none;margin:0;padding:0 0 0 .9rem;border-left:2px solid var(--linea);display:grid;gap:.45rem}
+.hitos li{position:relative;font-size:.83rem;line-height:1.4;display:grid;grid-template-columns:6.2rem 1fr;gap:.6rem}
+.hitos li::before{content:"";position:absolute;left:calc(-.9rem - 6px);top:.38em;width:10px;height:10px;border-radius:50%;
+  background:var(--panel);border:2px solid var(--tenue)}
+.hitos li.h-sentencia::before,.hitos li.h-conciliacion::before{background:var(--cobre);border-color:var(--cobre)}
+.hitos li.h-suprema::before{border-color:var(--cobre)}
+.hitos time{font-variant-numeric:tabular-nums;color:var(--tenue);font-size:.76rem}
+.hitos a{color:var(--suave);text-decoration:none}.hitos a:hover{color:var(--cobre);text-decoration:underline}
+.otros{margin:.35rem 0 0;font-size:.72rem;color:var(--tenue);line-height:1.45}
 .vacio{text-align:center;padding:4rem 1rem;color:var(--tenue)}
 
 /* ---------- método y pie ---------- */
@@ -291,6 +315,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
       {% endif %}{% endfor %}
     </div>
     <div class="leyenda"><span><i class="s-acoge"></i>Acoge {{ n_acoge }}</span><span><i class="s-rechaza"></i>Rechaza {{ n_rechaza }}</span><span><i class="s-otro"></i>Otro {{ n_otro }}</span></div>
+    {% if desglose_otro %}<p class="otros">Otro: {% for nom, n in desglose_otro %}{{ nom|lower }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
   </div>
 </section>
 
@@ -461,14 +486,14 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
 
   <div id="lista">
   {% for s in sentencias %}
-    <article class="c-{{ s.clase }}" data-t="{{ s.fuente }}" data-r="{{ s.clase }}" data-pdf="{{ 1 if s.url_pdf else 0 }}"
+    <article id="{{ s.ancla }}" class="c-{{ s.clase }}" data-t="{{ s.fuente }}" data-r="{{ s.clase }}" data-pdf="{{ 1 if s.url_pdf else 0 }}"
              data-buscar="{{ s.buscable }}" data-mat="{{ s.submaterias }}" data-cs="{{ 1 if s.cs else 0 }}"
              data-region="{{ s.region_n or '' }}" data-mineral="{{ s.mineral or '' }}" data-empresa="{{ s.empresa or '' }}"
              data-faena="{{ s.faena or '' }}" data-anio="{{ s.anio or '' }}">
       <div class="linea">
         <span class="rol" title="{{ s.rol }}">{{ s.rol_corto }}{% if s.acumuladas %} <small>+{{ s.acumuladas }}</small>{% endif %}</span>
         <span class="trib">{{ s.tribunal }}</span>
-        {% if s.resuelve %}<span class="fallo"{% if s.inferido %} title="Deducido de la parte resolutiva del PDF: el tribunal no lo publica"{% endif %}><i class="pt s-{{ s.clase }}"></i>{{ s.resuelve[:28]|capitalize }}{% if s.inferido %}<span class="inf">· inferido</span>{% endif %}</span>{% endif %}
+        {% if s.res_nombre %}<span class="fallo" title="{{ s.res_def }}{% if s.inferido %} Deducido de la parte resolutiva del PDF: el tribunal no lo publica.{% endif %}"><i class="pt s-{{ s.clase }}"></i>{{ s.res_nombre }}{% if s.inferido %}<span class="inf">· inferido</span>{% endif %}</span>{% endif %}
         {% if s.cs %}<span class="cs" title="{{ s.cs }}">Corte Suprema</span>{% endif %}
         {% if s.sin_doctrina %}<span class="pend" title="Aún sin doctrina redactada: se muestra la carátula del tribunal">Doctrina pendiente</span>{% endif %}
         <span class="fecha">{{ s.fecha_larga }}</span>
@@ -491,15 +516,17 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
         {% if s.url_pdf %}<a href="{{ s.url_pdf }}">Sentencia ↓</a>{% endif %}
         {% if s.url_expediente %}<a href="{{ s.url_expediente }}">Expediente ↗</a>{% endif %}
         {% if s.url_noticia and s.url_noticia != s.url_expediente %}<a href="{{ s.url_noticia }}">Noticia del tribunal ↗</a>{% endif %}
-        {% if s.normas_l or s.arts or s.cs or (s.redactor and s.redactor != '-') or s.competencia %}<button class="detalle" type="button" aria-expanded="false">Ver ficha completa →</button>{% endif %}
+        {% if s.con_detalle %}<button class="detalle" type="button" aria-expanded="false">Ver ficha completa →</button>{% endif %}
       </div>
-      {% if s.normas_l or s.arts or s.cs or (s.redactor and s.redactor != '-') or s.competencia %}
+      {% if s.con_detalle %}
       <div class="fichadet" hidden>
+        {% if s.hitos_l %}<div class="det ancho"><b>Historia de la causa</b><ol class="hitos">{% for h in s.hitos_l %}<li class="h-{{ h.tipo }}"><time datetime="{{ h.fecha }}">{{ h.fecha }}</time><a href="{{ h.url }}">{{ h.titular }}</a></li>{% endfor %}</ol></div>{% endif %}
         {% if s.normas_l %}<div class="det"><b>Normas citadas</b><div class="pills">{% for n in s.normas_l %}<span class="pill">{{ n }}</span>{% endfor %}</div></div>{% endif %}
         {% if s.arts %}<div class="det"><b>Artículos más invocados</b><div class="pills">{% for a in s.arts %}<span class="pill mono">{{ a }}</span>{% endfor %}</div></div>{% endif %}
         {% if s.cs %}<div class="det"><b>Corte Suprema</b><div class="pills"><span class="pill">{{ s.cs }}</span></div></div>{% endif %}
         {% if s.redactor and s.redactor != '-' %}<div class="det"><b>Ministro/a redactor/a</b><p>{{ s.redactor }}</p></div>{% endif %}
         {% if s.competencia %}<div class="det"><b>Competencia</b><p>Art. {{ s.competencia }} Ley 20.600</p></div>{% endif %}
+        {% if s.origen_l %}<div class="det ancho"><b>De dónde sale el texto</b><p>{{ s.origen_l }}</p></div>{% endif %}
       </div>
       {% endif %}
     </article>
@@ -521,8 +548,15 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
       mineros, faenas, comunas y salares. La región se ordena por latitud de su capital. El contorno del mapa viene de la capa de SUBDERE
       a escala 1:50.000 (SIRGAS-Chile), cuya circulación autorizó la Resolución N.º 87 de 2023 de la DIFROL; aquí va
       simplificado y no compromete al Estado de Chile.</p></div>
-    <div><h3>Doctrina y resumen</h3><p>Los del 1.º T.A. los redacta el propio tribunal. El resto se redactó leyendo la parte
-      resolutiva del fallo, sin revisión de un abogado: úsese como guía, no como cita.</p></div>
+    <div><h3>Doctrina y resumen</h3><p>Cada ficha dice de dónde sale su texto («Ver ficha completa»). En el 1.º T.A. casi
+      siempre es la noticia del propio tribunal. El resto se redactó leyendo la parte resolutiva del fallo, sin revisión
+      de un abogado: úsese como guía, no como cita.</p></div>
+    <div><h3>Resultado</h3><p>Cada tribunal lo escribe a su manera; aquí se lleva a un solo vocabulario: acoge, acoge en parte,
+      rechaza, conciliación, medida autorizada, cautelar, desistimiento, inadmisible. Si la fuente no lo publica, dice
+      «sin dato». Las noticias del 1.º T.A. se agrupan por causa: la ficha es la sentencia y lo demás queda como su historia.</p></div>
+    <div><h3>Datos abiertos</h3><p>Los mismos {{ total }} fallos, para planilla o SIG:
+      <a href="datos/fallos-mineros.csv">CSV</a> · <a href="datos/fallos-mineros.json">JSON</a>.
+      Para enterarse de los nuevos: <a href="feed.xml">RSS</a>. Cada ficha tiene su enlace propio (el rol).</p></div>
   </div>
 </section>
 
@@ -668,6 +702,18 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
     if(el && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); aplicar(el.dataset.filtro, el.dataset.valor); }
   });
   pintar();
+
+  /* --- enlace directo a una ficha (veta.html#2ta-r-1-2020): la abre y la trae a la vista --- */
+  function irAFicha(){
+    var a=document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if(!a || a.tagName!=='ARTICLE') return;
+    if(a.hidden) limpiar.click();
+    var b=a.querySelector('.detalle'), d=a.querySelector('.fichadet');
+    if(b && d && d.hidden) b.click();
+    a.scrollIntoView({block:'start'});
+  }
+  addEventListener('hashchange', irAFicha);
+  if(document.readyState==='complete') irAFicha(); else addEventListener('load', irAFicha);
 })();
 </script>
 </html>

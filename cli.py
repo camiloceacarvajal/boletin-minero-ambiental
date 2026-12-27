@@ -14,6 +14,7 @@
   python3 cli.py exportar            # guarda la capa curada, versionable en git
   python3 cli.py importar            # la restaura sobre lo recién raspado
   python3 cli.py sitio               # SITIO COMPLETO -> publico/ (GitHub Pages)
+  python3 cli.py cifras              # reescribe las cifras del README desde la base
   python3 cli.py veta               # solo el boletín -> publico/veta.html
   python3 cli.py publicar            # boletín general -> publico/index.html
   python3 cli.py reportar --dias 7   # reporte del periodo, listo para PDF
@@ -21,6 +22,7 @@
 import argparse
 import os
 import re
+import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -152,12 +154,15 @@ def reportar(args):
 
 def clasificar(args):
     """Marca las sentencias mineras. Determinista, sin coste, reejecutable."""
+    from boletin import correcciones
     from boletin.minero import es_minero, puntaje
     n = 0
     with almacen.abrir(DB) as con:
-        for f in con.execute("SELECT id, descripcion, caratulado, titular FROM sentencias"):
+        for f in con.execute("SELECT id, fuente, rol, descripcion, caratulado, titular FROM sentencias"):
             campo = " ".join(filter(None, (f["descripcion"], f["caratulado"], f["titular"])))
-            m = es_minero(campo)
+            # Lo verificado a mano manda: un parque fotovoltaico que nombra a
+            # una 'minera' vecina no es un fallo minero.
+            m = correcciones.ficha(f["fuente"], f["rol"]).get("minero", es_minero(campo))
             almacen.actualizar(con, f["id"], minero=int(m), puntaje_min=puntaje(campo))
             n += m
     print(f"{n} sentencias mineras marcadas")
@@ -209,7 +214,8 @@ def indexar(args):
     de la capa curada y aquí NO se tocan. Antes se pisaban con NULL y el sitio
     publicado perdía el índice de normas entero.
     """
-    from boletin import controversias, curado, faenas, materias, normas
+    from boletin import (controversias, correcciones, curado, faenas, materias, normas,
+                         resultados)
     del_pdf = curado.detalle()
     n = 0
     with almacen.abrir(DB) as con:
@@ -240,6 +246,16 @@ def indexar(args):
             campos.update(faenas.ficha({**dict(f), "texto": largo}))
             if f["minero"] and not largo:
                 campos.update(del_pdf.get((f["fuente"], f["rol"]), {}))
+            # Lo que publica el tribunal manda sobre lo deducido del PDF.
+            campos["resultado"] = resultados.normalizar(
+                f["resuelve"] or campos.get("resuelve_inf") or f["resuelve_inf"])
+            # Después de las reglas, lo verificado a mano (datos/correcciones.json).
+            arreglo = correcciones.ficha(f["fuente"], f["rol"])
+            arreglo.pop("minero", None)
+            campos.update(arreglo)
+            if not f["origen_texto"] and f["titular"]:
+                # Sin texto curado, el titular del 1TA es el de su noticia.
+                campos["origen_texto"] = "tribunal" if f["fuente"] == "1ta" else None
             if campos:
                 almacen.actualizar(con, f["id"], **campos)
             n += 1
@@ -340,9 +356,38 @@ def sitio_completo(args):
     sitio.portada_sitio(mineras, destino=pub / "index.html",
                         plantillas=BASE / "plantillas", reporte="reporte.html",
                         total_base=total_base)
+    from boletin import salidas
+    n = salidas.datos_abiertos(mineras, pub / "datos")
+    salidas.rss(mineras, pub / "feed.xml")
+    salidas.mapa_del_sitio(pub, ["index.html", "veta.html", "reporte.html"])
+    og = BASE / "plantillas" / "og.png"
+    if og.exists():
+        shutil.copyfile(og, pub / "og.png")
     # GitHub Pages salta los archivos y carpetas que empiezan con guion bajo.
     (pub / ".nojekyll").write_text("")
-    print(f"sitio en {pub}/  ->  index.html · veta.html · reporte.html")
+    print(f"sitio en {pub}/  ->  index.html · veta.html · reporte.html · "
+          f"datos/ ({n} fallos) · feed.xml · sitemap.xml")
+
+
+def cifras(args):
+    """Reescribe las cifras del README desde la base (y cuenta las pruebas)."""
+    import subprocess
+    from boletin import cifras as cf
+    n_pruebas = None
+    if not args.sin_pruebas:
+        r = subprocess.run([sys.executable, str(BASE / "pruebas.py")], cwd=BASE,
+                           capture_output=True, text=True, timeout=300)
+        n_pruebas = sum(1 for l in r.stdout.splitlines() if l.startswith(("  ok", "  FALLA")))
+    with almacen.abrir(DB) as con:
+        c = cf.calcular(con, n_pruebas)
+    readme = BASE / "README.md"
+    nuevo, faltan = cf.reescribir(readme.read_text(encoding="utf-8"), cf.bloques(c))
+    if faltan:
+        print("aviso: el README no tiene los bloques " + ", ".join(faltan))
+    cambio = nuevo != readme.read_text(encoding="utf-8")
+    readme.write_text(nuevo, encoding="utf-8")
+    print(f"README: {c['mineras']} mineras de {c['total']}, {n_pruebas or '?'} pruebas"
+          f" · {'actualizado' if cambio else 'sin cambios'}")
 
 
 def main():
@@ -376,6 +421,8 @@ def main():
     a = sub.add_parser("importar"); a.set_defaults(f=importar)
     a = sub.add_parser("veta"); a.set_defaults(f=veta)
     a = sub.add_parser("sitio"); a.set_defaults(f=sitio_completo)
+    a = sub.add_parser("cifras"); a.add_argument("--sin-pruebas", action="store_true")
+    a.set_defaults(f=cifras)
     a = sub.add_parser("reportar")
     a.add_argument("--dias", type=int, default=7)
     a.add_argument("--desde"); a.add_argument("--hasta")

@@ -7,6 +7,9 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from boletin import resultados
+from boletin.salidas import SITIO, ancla
+
 MESES = ("enero febrero marzo abril mayo junio julio agosto "
          "septiembre octubre noviembre diciembre").split()
 
@@ -49,6 +52,7 @@ def reporte(filas, destino, plantillas="plantillas", desde=None, hasta=None,
                    reverse=True)
     for f in filas:
         f["fecha_larga"] = _en_palabras(f["fecha_fallo"])
+        f["res_nombre"] = resultados.nombre(_res(f)) if _res(f) else "Sin dato"
 
     html = env.get_template("reporte.html").render(
         titulo=titulo, fuente=fuente, sentencias=filas, total=len(filas),
@@ -81,11 +85,20 @@ def _tramo(n):
     return max(i for i, (desde, _) in enumerate(TRAMOS) if n >= desde)
 
 
-def _clase(resuelve):
-    r = (resuelve or "").lower()
-    if r.startswith("acoge") or "acoge" in r[:12]: return "acoge"
-    if r.startswith("rechaza") or "rechaz" in r[:12]: return "rechaza"
-    return "otro"
+def _res(d):
+    """Resultado en el vocabulario común; lo guardado por `indexar` manda."""
+    return d.get("resultado") or resultados.normalizar(d.get("resuelve") or d.get("resuelve_inf"))
+
+
+def _clase(res):
+    """Color de la ficha y de los gráficos: acoge (también en parte), rechaza u otro."""
+    c = resultados.color(res) if res else "sin-dato"
+    return c if c in ("acoge", "rechaza") else "otro"
+
+
+ORIGEN = {"tribunal": "Titular y resumen tomados de la noticia del propio tribunal.",
+          "propio": "Titular y resumen redactados para este boletín leyendo el fallo; "
+                    "sin revisión de un abogado."}
 
 
 def _caratula(t):
@@ -249,9 +262,13 @@ def minero(filas, destino, plantillas="plantillas", titulo="La Veta — jurispru
         # Si el tribunal no publica el resultado, se usa el deducido del PDF,
         # marcado como tal para no hacerlo pasar por dato oficial.
         d["inferido"] = not d.get("resuelve") and bool(d.get("resuelve_inf"))
-        if d["inferido"]:
-            d["resuelve"] = d["resuelve_inf"]
-        d["clase"] = _clase(d.get("resuelve"))
+        res = _res(d)
+        d["res_nombre"] = resultados.nombre(res) if res else None
+        d["res_def"] = resultados.RESULTADOS.get(res, resultados.RESULTADOS["otro"])[2] if res else None
+        d["clase"] = _clase(res)
+        # La causa contada noticia a noticia: cautelares, fallo, Corte Suprema.
+        d["hitos_l"] = json.loads(d["hitos"]) if d.get("hitos") else []
+        d["origen_l"] = ORIGEN.get(d.get("origen_texto"))
         d["tribunal"] = TRIBUNAL.get(d["fuente"], d["fuente"])
         d["fecha_larga"] = _en_palabras(d.get("fecha_fallo"))
         d["anio"] = (d.get("fecha_fallo") or "")[:4] or None
@@ -265,6 +282,7 @@ def minero(filas, destino, plantillas="plantillas", titulo="La Veta — jurispru
         # 'R-333-2022 acumula R-386-2023 ...': el rol es el primero.
         partes = d["rol"].split()
         d["rol_corto"] = "s/rol" if d["rol"].startswith("1TA-") else partes[0]
+        d["ancla"] = ancla(d["fuente"], d["rol"])
         d["acumuladas"] = sum(1 for x in partes[1:] if re.match(r"[RDSC]-\d", x))
         d["cs"] = d.get("corte_sup")
         d["subs"] = [x for x in _lista(d.get("submaterias")) if x != "Ambiental"]
@@ -273,11 +291,13 @@ def minero(filas, destino, plantillas="plantillas", titulo="La Veta — jurispru
         d["mineral_l"] = _lista(d.get("mineral"))
         d["faena_l"] = _lista(d.get("faena"))
         d["region_n"] = d.get("region_n")
+        d["con_detalle"] = bool(d["normas_l"] or d["arts"] or d["cs"] or d["hitos_l"] or d["origen_l"]
+                                or (d.get("redactor") and d["redactor"] != "-") or d.get("competencia"))
         d["lugar"] = ", ".join(x for x in (d.get("comuna"), d.get("region_n")) if x) or d.get("region")
         # Índice de búsqueda: todo en minúsculas, en un solo atributo.
         d["buscable"] = " ".join(str(x or "") for x in (
             d["rol"], d["titular"], d.get("resumen"), d.get("descripcion"),
-            d.get("region"), d.get("region_n"), d.get("comuna"), d.get("resuelve"), d["tribunal"],
+            d.get("region"), d.get("region_n"), d.get("comuna"), d["res_nombre"], d["tribunal"],
             d.get("submaterias"), d.get("normas"), d.get("articulos"), d.get("empresa"),
             d.get("mineral"), d.get("faena"), d.get("proyecto"),
             "corte suprema" if d.get("corte_sup") else "",
@@ -291,6 +311,8 @@ def minero(filas, destino, plantillas="plantillas", titulo="La Veta — jurispru
     total = len(ss)
     pct = lambda n: round(100 * n / total) if total else 0
     n_acoge, n_rechaza = cuenta(lambda s: s["clase"] == "acoge"), cuenta(lambda s: s["clase"] == "rechaza")
+    # 'Otro' junta cosas distintas: se dice cuáles, para no esconder nada.
+    desglose_otro = Counter(s["res_nombre"] or "Sin dato" for s in ss if s["clase"] == "otro").most_common()
 
     html = env.get_template("minero.html").render(
         titulo=titulo, sentencias=ss, total=total, total_base=total_base,
@@ -298,6 +320,7 @@ def minero(filas, destino, plantillas="plantillas", titulo="La Veta — jurispru
         n_2ta=cuenta(lambda s: s["fuente"] == "2ta"),
         n_3ta=cuenta(lambda s: s["fuente"] == "3ta"),
         n_acoge=n_acoge, n_rechaza=n_rechaza, n_otro=total - n_acoge - n_rechaza,
+        desglose_otro=desglose_otro,
         pct_acoge=pct(n_acoge), pct_rechaza=pct(n_rechaza),
         # El texto íntegro no viaja a integración continua: se cuenta por el
         # estado que guardó el curado, no por la columna texto.
@@ -309,7 +332,7 @@ def minero(filas, destino, plantillas="plantillas", titulo="La Veta — jurispru
         empresas=sorted({s["empresa"] for s in ss if s.get("empresa")}),
         minerales=sorted({m for s in ss for m in s["mineral_l"]}),
         faenas=sorted({m for s in ss for m in s["faena_l"]}),
-        nombre_clase=NOMBRE_CLASE,
+        nombre_clase=NOMBRE_CLASE, sitio=SITIO, pagina="veta.html",
         bajada="Fallos de los tres tribunales ambientales de Chile sobre faenas, "
                "concesiones y proyectos mineros: quién litigó, por qué mineral, dónde "
                "y cómo terminó. Cada ficha lleva al expediente del tribunal.",
@@ -327,7 +350,8 @@ def portada_sitio(filas, destino, plantillas="plantillas", reporte="reporte.html
                       autoescape=select_autoescape(["html"]))
     ss = [dict(f) for f in filas]
     for d in ss:
-        d["clase"] = _clase(d.get("resuelve") or d.get("resuelve_inf"))
+        d["clase"] = _clase(_res(d))
+        d["res_nombre"] = resultados.nombre(_res(d)) if _res(d) else None
         d["tribunal"] = TRIBUNAL.get(d["fuente"], d["fuente"])
         d["fecha_larga"] = _en_palabras(d.get("fecha_fallo"))
         d["titular"] = d.get("titular") or d.get("caratulado") or d["rol"]
@@ -345,7 +369,7 @@ def portada_sitio(filas, destino, plantillas="plantillas", reporte="reporte.html
         n_empresas=len({s["empresa"] for s in ss if s.get("empresa")}),
         anio_min=anios[0] if anios else None, anio_max=anios[-1] if anios else None,
         recientes=ss[:6], minerales=mins.most_common(6),
-        reporte=reporte, hay_mapa=MAPA.exists(),
+        reporte=reporte, hay_mapa=MAPA.exists(), sitio=SITIO, pagina="",
         generado=_en_palabras(date.today().isoformat()))
     salida = Path(destino)
     salida.parent.mkdir(parents=True, exist_ok=True)

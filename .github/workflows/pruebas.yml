@@ -24,7 +24,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq poppler-utils
-          pip install -q requests beautifulsoup4 lxml jinja2
+          pip install -q -r requirements.txt
 
       - name: Pruebas que no necesitan red
         # La base no existe en un checkout limpio: pruebas.py detecta eso y

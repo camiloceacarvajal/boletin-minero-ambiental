@@ -1,4 +1,5 @@
 """Almacén SQLite. Una fila por sentencia, idempotente por (fuente, rol)."""
+import json
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -39,6 +40,10 @@ CREATE TABLE IF NOT EXISTS sentencias (
     proyecto     TEXT,                   -- nombre del proyecto evaluado
     comuna       TEXT,
     region_n     TEXT,                   -- región normalizada, para ordenar N-S
+    decision     TEXT,                   -- sentencia|conciliacion|autorizacion|... (boletin.noticias)
+    resultado    TEXT,                   -- resuelve en vocabulario cerrado (boletin.resultados)
+    hitos        TEXT,                   -- JSON: las otras decisiones de la causa (solo 1TA)
+    origen_texto TEXT,                   -- tribunal | propio: quién escribió titular y resumen
     visto_en     TEXT DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (fuente, rol)
 );
@@ -49,7 +54,8 @@ CREATE INDEX IF NOT EXISTS idx_pend  ON sentencias (titular) WHERE titular IS NU
 
 # Columnas añadidas después de la primera versión: CREATE TABLE IF NOT EXISTS no
 # las agrega a una base que ya existe, así que se suman a mano.
-NUEVAS = ("url_noticia", "empresa", "mineral", "faena", "proyecto", "comuna", "region_n")
+NUEVAS = ("url_noticia", "empresa", "mineral", "faena", "proyecto", "comuna", "region_n",
+          "decision", "resultado", "hitos", "origen_texto")
 
 
 def _migrar(con):
@@ -74,22 +80,32 @@ def abrir(ruta="boletin.db", timeout=30):
         con.close()
 
 
+# Lo que se vuelve a leer del tribunal en cada corrida. Si la causa ya estaba, se
+# refresca: una admisión a trámite de marzo puede ser una sentencia en octubre.
+RASPADOS = ("materia", "caratulado", "descripcion", "region", "fecha_fallo", "resuelve",
+            "url_pdf", "url_expediente", "redactor", "competencia", "video",
+            "url_noticia", "decision", "hitos")
+
+
 def guardar(con, reg):
-    """Inserta si es nueva. Devuelve True si era nueva."""
-    cur = con.execute(
-        """INSERT OR IGNORE INTO sentencias
-           (fuente, rol, materia, caratulado, descripcion, region,
-            fecha_fallo, resuelve, url_pdf, url_expediente, titular, resumen,
-            redactor, competencia, video, url_noticia)
-           VALUES (:fuente, :rol, :materia, :caratulado, :descripcion, :region,
-                   :fecha_fallo, :resuelve, :url_pdf, :url_expediente,
-                   :titular, :resumen, :redactor, :competencia, :video, :url_noticia)""",
-        {k: reg.get(k) for k in (
-            "fuente", "rol", "materia", "caratulado", "descripcion", "region",
-            "fecha_fallo", "resuelve", "url_pdf", "url_expediente",
-            "titular", "resumen", "redactor", "competencia", "video", "url_noticia")},
-    )
-    return cur.rowcount > 0
+    """Inserta la causa o refresca lo raspado. Devuelve True si era nueva.
+
+    Titular y resumen propios no se pisan, salvo que la decisión sea otra (cambió
+    la fecha del fallo): el texto viejo contaría una noticia que ya no es la ficha.
+    """
+    v = {k: reg.get(k) for k in ("fuente", "rol", "titular", "resumen", *RASPADOS)}
+    v["hitos"] = json.dumps(v["hitos"], ensure_ascii=False) if v["hitos"] else None
+    nueva = con.execute("SELECT 1 FROM sentencias WHERE fuente = ? AND rol = ?",
+                        (v["fuente"], v["rol"])).fetchone() is None
+    columnas = ", ".join(v)
+    con.execute(
+        f"""INSERT INTO sentencias ({columnas}) VALUES ({", ".join(":" + k for k in v)})
+            ON CONFLICT (fuente, rol) DO UPDATE SET
+            {", ".join(f"{k} = excluded.{k}" for k in RASPADOS)},
+            {", ".join(f"""{k} = CASE WHEN fecha_fallo IS excluded.fecha_fallo
+                           THEN COALESCE({k}, excluded.{k}) ELSE COALESCE(excluded.{k}, {k}) END"""
+                       for k in ("titular", "resumen"))}""", v)
+    return nueva
 
 
 def pendientes(con, campo="titular", limite=50):
