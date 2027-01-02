@@ -65,7 +65,12 @@ nav a:hover{color:var(--cobre)}
 .tema{background:var(--panel);color:var(--suave);border:1px solid var(--linea);border-radius:999px;
       width:2.3rem;height:2.3rem;cursor:pointer;font-size:1rem;display:grid;place-items:center;flex:none}
 .tema:hover{color:var(--cobre);border-color:var(--cobre)}
-@media (max-width:640px){nav{display:none}.tema{margin-left:auto}}
+@media (max-width:640px){
+  .cab{flex-wrap:wrap;row-gap:.55rem}
+  .tema{margin-left:auto}
+  nav{order:3;width:100%;margin-left:0;padding-top:.5rem;border-top:1px solid var(--linea);
+      justify-content:space-between;gap:.6rem;font-size:.82rem}
+}
 
 /* ---------- héroe ---------- */
 .heroe{position:relative;overflow:hidden;border-radius:20px;padding:3rem 2.5rem 2.4rem;margin:.4rem 0 1.4rem;
@@ -184,39 +189,40 @@ details.tabla th:first-child,details.tabla td:first-child{text-align:left}
 details.tabla th{color:var(--suave);font-weight:600}
 
 /* ---------- filtros ---------- */
-.filtros{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);
-         backdrop-filter:blur(8px);padding:.9rem 0 .7rem;border-bottom:1px solid var(--linea);margin-bottom:.6rem}
+.filtros{position:sticky;top:0;z-index:10;background:var(--bg);
+         padding:.65rem 0 .45rem;border-bottom:1px solid var(--linea);margin-bottom:.65rem}
 /* En el celular los filtros ocupan media pantalla: ahí no se fijan. */
-@media (max-width:720px){.filtros{position:static;backdrop-filter:none;background:none}.selects select{max-width:none;flex:1 1 9rem}}
-.buscador{width:100%;padding:.72rem 1rem .72rem 2.4rem;border:1px solid var(--linea);border-radius:10px;
-          background:var(--panel) no-repeat .85rem 50%/1rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f8782' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
-          color:var(--tinta);font:inherit;font-size:.92rem;margin-bottom:.65rem}
+@media (max-width:720px){.filtros{position:static}.selects select{max-width:none;flex:1 1 9rem}}
+.buscador{width:100%;padding:.56rem .95rem .56rem 2.25rem;border:1px solid var(--linea);border-radius:10px;
+          background:var(--panel) no-repeat .78rem 50%/1rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f8782' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+          color:var(--tinta);font:inherit;font-size:.9rem;margin-bottom:.48rem}
 .buscador:focus{outline:none;border-color:var(--cobre);box-shadow:0 0 0 3px var(--cobre-suave)}
-.chips{display:flex;gap:.4rem;flex-wrap:wrap}
+.chips{display:flex;gap:.32rem;flex-wrap:wrap}
 .chip{background:var(--panel);border:1px solid var(--linea);color:var(--suave);border-radius:999px;
-      padding:.3rem .78rem;font-size:.78rem;font-weight:500;cursor:pointer;transition:.15s;white-space:nowrap;font-family:inherit}
+      padding:.24rem .68rem;font-size:.76rem;font-weight:500;cursor:pointer;transition:.15s;white-space:nowrap;font-family:inherit}
 .chip:hover{border-color:var(--cobre);color:var(--cobre)}
 .chip[aria-pressed=true]{background:var(--cobre);border-color:var(--cobre);color:#fff}
 :root[data-theme=dark] .chip[aria-pressed=true]{color:#1c1917}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .chip[aria-pressed=true]{color:#1c1917}}
-.selects{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.55rem}
-.selects select{appearance:none;background:var(--panel) no-repeat right .6rem center/.7rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%238f8782' stroke-width='1.6'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");
-  border:1px solid var(--linea);border-radius:8px;color:var(--tinta);font:inherit;font-size:.8rem;padding:.38rem 1.8rem .38rem .7rem;
-  max-width:14rem;cursor:pointer}
+.selects{display:flex;gap:.38rem;flex-wrap:wrap;margin-top:.42rem}
+.selects select{appearance:none;background:var(--panel) no-repeat right .55rem center/.68rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%238f8782' stroke-width='1.6'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");
+  border:1px solid var(--linea);border-radius:8px;color:var(--tinta);font:inherit;font-size:.78rem;padding:.32rem 1.65rem .32rem .62rem;
+  max-width:13.5rem;cursor:pointer}
 .selects select.activo{border-color:var(--cobre);background-color:var(--cobre-suave)}
-.estado{display:flex;align-items:center;gap:.8rem;color:var(--tenue);font-size:.8rem;padding:.7rem 0 .3rem}
-.limpiar{background:none;border:0;color:var(--cobre);font:inherit;font-size:.8rem;font-weight:500;cursor:pointer;padding:0}
+.estado{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;color:var(--tenue);font-size:.78rem;padding:.45rem 0 .15rem}
+.limpiar{background:none;border:0;color:var(--cobre);font:inherit;font-size:.78rem;font-weight:600;cursor:pointer;padding:0}
 .limpiar:hover{text-decoration:underline}
 
 /* ---------- fichas ---------- */
 article{position:relative;background:var(--panel);border:1px solid var(--linea);border-radius:14px;
-        padding:1.15rem 1.35rem 1.05rem 1.6rem;margin-bottom:.75rem;box-shadow:var(--sombra);
-        transition:transform .15s,border-color .15s}
+        padding:1.05rem 1.3rem .95rem 1.55rem;margin-bottom:.7rem;box-shadow:0 1px 3px rgba(28,25,23,.06);
+        transition:border-color .15s}
+#lista article:nth-child(n+15){content-visibility:auto;contain-intrinsic-size:auto 190px}
 article::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--linea)}
 article.c-acoge::before{background:var(--s-acoge)}
 article.c-rechaza::before{background:var(--s-rechaza)}
 article.c-otro::before{background:var(--s-otro)}
-article:hover{transform:translateY(-1px);border-color:var(--cobre)}
+article:hover{border-color:var(--cobre)}
 .linea{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.55rem}
 .rol{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.76rem;font-weight:600;color:var(--cobre);
      background:var(--cobre-suave);padding:.16rem .5rem;border-radius:5px}
@@ -242,9 +248,11 @@ article:hover h3 a{background-size:100% 1.5px}
 .et{font-size:.7rem;font-weight:500;color:var(--suave);background:var(--bg);border:1px solid var(--linea);
     border-radius:5px;padding:.12rem .45rem}
 .et.fa{border-color:color-mix(in srgb,var(--cobre) 45%,var(--linea));color:var(--cobre-fuerte);background:var(--cobre-suave)}
-.pie{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin-top:.75rem;font-size:.78rem}
+.pie{display:flex;gap:.9rem;align-items:center;flex-wrap:wrap;margin-top:.7rem;font-size:.78rem}
 .pie a{color:var(--cobre);text-decoration:none;font-weight:500}
 .pie a:hover{text-decoration:underline}
+.pie a.ancla-link{color:var(--tenue);font-weight:400}
+.pie a.ancla-link:hover{color:var(--cobre)}
 .pie .dato{color:var(--tenue)}
 .detalle{background:none;border:0;color:var(--cobre);font:inherit;font-size:.78rem;font-weight:500;cursor:pointer;padding:0;margin-left:auto}
 .detalle:hover{text-decoration:underline}
@@ -256,7 +264,7 @@ article:hover h3 a{background-size:100% 1.5px}
 .pill.mono{font-family:ui-monospace,Menlo,monospace;font-size:.68rem}
 .det p{margin:0;font-size:.85rem;color:var(--suave)}
 [hidden]{display:none!important}
-article{scroll-margin-top:17rem}
+article{scroll-margin-top:var(--alto-filtros,13rem)}
 @media (max-width:720px){article{scroll-margin-top:1rem}}
 article:target{outline:2px solid var(--cobre);outline-offset:3px}
 .det.ancho{grid-column:1/-1}
@@ -478,7 +486,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
       <label class="oculto" for="f-anio">Año</label>
       <select id="f-anio" data-campo="anio"><option value="">Todo año</option>{% for a in p.por_anio|reverse %}<option>{{ a.anio }}</option>{% endfor %}</select>
     </div>
-    <div class="chips" id="materias" style="margin-top:.55rem">
+    <div class="chips" id="materias" style="margin-top:.38rem">
       {% for m in submaterias %}<button class="chip" data-m="{{ m }}" aria-pressed="false">{{ m }}</button>{% endfor %}
     </div>
     <div class="estado"><span id="conteo" aria-live="polite"></span><button class="limpiar" id="limpiar" type="button" hidden>Limpiar filtros</button></div>
@@ -486,50 +494,14 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
 
   <div id="lista">
   {% for s in sentencias %}
-    <article id="{{ s.ancla }}" class="c-{{ s.clase }}" data-t="{{ s.fuente }}" data-r="{{ s.clase }}" data-pdf="{{ 1 if s.url_pdf else 0 }}"
-             data-buscar="{{ s.buscable }}" data-mat="{{ s.submaterias }}" data-cs="{{ 1 if s.cs else 0 }}"
-             data-region="{{ s.region_n or '' }}" data-mineral="{{ s.mineral or '' }}" data-empresa="{{ s.empresa or '' }}"
-             data-faena="{{ s.faena or '' }}" data-anio="{{ s.anio or '' }}">
-      <div class="linea">
-        <span class="rol" title="{{ s.rol }}">{{ s.rol_corto }}{% if s.acumuladas %} <small>+{{ s.acumuladas }}</small>{% endif %}</span>
-        <span class="trib">{{ s.tribunal }}</span>
-        {% if s.res_nombre %}<span class="fallo" title="{{ s.res_def }}{% if s.inferido %} Deducido de la parte resolutiva del PDF: el tribunal no lo publica.{% endif %}"><i class="pt s-{{ s.clase }}"></i>{{ s.res_nombre }}{% if s.inferido %}<span class="inf">· inferido</span>{% endif %}</span>{% endif %}
-        {% if s.cs %}<span class="cs" title="{{ s.cs }}">Corte Suprema</span>{% endif %}
-        {% if s.sin_doctrina %}<span class="pend" title="Aún sin doctrina redactada: se muestra la carátula del tribunal">Doctrina pendiente</span>{% endif %}
-        <span class="fecha">{{ s.fecha_larga }}</span>
-      </div>
-      <h3>{% if s.url_pdf %}<a href="{{ s.url_pdf }}">{{ s.titular }}</a>{% else %}{{ s.titular }}{% endif %}</h3>
-      {% if s.empresa or s.mineral_l or s.proyecto or s.lugar %}
-      <dl class="meta">
-        {% if s.empresa %}<div><dt>Empresa</dt><dd>{{ s.empresa }}</dd></div>{% endif %}
-        {% if s.mineral_l %}<div><dt>Mineral</dt><dd>{{ s.mineral_l|join(', ') }}</dd></div>{% endif %}
-        {% if s.proyecto %}<div><dt>Proyecto</dt><dd>{{ s.proyecto }}</dd></div>{% endif %}
-        {% if s.lugar %}<div><dt>Lugar</dt><dd>{{ s.lugar }}</dd></div>{% endif %}
-      </dl>
-      {% endif %}
-      {% if s.resumen %}<p class="resumen">{{ s.resumen }}</p>{% endif %}
-      {% if s.faena_l or s.subs %}
-      <div class="etiquetas">{% for f in s.faena_l %}<span class="et fa">{{ f }}</span>{% endfor %}{% for m in s.subs %}<span class="et">{{ m }}</span>{% endfor %}</div>
-      {% endif %}
-      <div class="pie">
-        {% if s.video %}<a href="{{ s.video }}">Alegatos ▶</a>{% endif %}
-        {% if s.url_pdf %}<a href="{{ s.url_pdf }}">Sentencia ↓</a>{% endif %}
-        {% if s.url_expediente %}<a href="{{ s.url_expediente }}">Expediente ↗</a>{% endif %}
-        {% if s.url_noticia and s.url_noticia != s.url_expediente %}<a href="{{ s.url_noticia }}">Noticia del tribunal ↗</a>{% endif %}
-        {% if s.con_detalle %}<button class="detalle" type="button" aria-expanded="false">Ver ficha completa →</button>{% endif %}
-      </div>
-      {% if s.con_detalle %}
-      <div class="fichadet" hidden>
-        {% if s.hitos_l %}<div class="det ancho"><b>Historia de la causa</b><ol class="hitos">{% for h in s.hitos_l %}<li class="h-{{ h.tipo }}"><time datetime="{{ h.fecha }}">{{ h.fecha }}</time><a href="{{ h.url }}">{{ h.titular }}</a></li>{% endfor %}</ol></div>{% endif %}
-        {% if s.normas_l %}<div class="det"><b>Normas citadas</b><div class="pills">{% for n in s.normas_l %}<span class="pill">{{ n }}</span>{% endfor %}</div></div>{% endif %}
-        {% if s.arts %}<div class="det"><b>Artículos más invocados</b><div class="pills">{% for a in s.arts %}<span class="pill mono">{{ a }}</span>{% endfor %}</div></div>{% endif %}
-        {% if s.cs %}<div class="det"><b>Corte Suprema</b><div class="pills"><span class="pill">{{ s.cs }}</span></div></div>{% endif %}
-        {% if s.redactor and s.redactor != '-' %}<div class="det"><b>Ministro/a redactor/a</b><p>{{ s.redactor }}</p></div>{% endif %}
-        {% if s.competencia %}<div class="det"><b>Competencia</b><p>Art. {{ s.competencia }} Ley 20.600</p></div>{% endif %}
-        {% if s.origen_l %}<div class="det ancho"><b>De dónde sale el texto</b><p>{{ s.origen_l }}</p></div>{% endif %}
-      </div>
-      {% endif %}
-    </article>
+<article id="{{ s.ancla }}" class="c-{{ s.clase }}" data-t="{{ s.fuente }}" data-r="{{ s.clase }}"{% if s.url_pdf %} data-pdf="1"{% endif %}{% if s.cs %} data-cs="1"{% endif %}{% if s.submaterias %} data-mat="{{ s.submaterias }}"{% endif %}{% if s.region_n %} data-region="{{ s.region_n }}"{% endif %}{% if s.mineral %} data-mineral="{{ s.mineral }}"{% endif %}{% if s.empresa %} data-empresa="{{ s.empresa }}"{% endif %}{% if s.faena %} data-faena="{{ s.faena }}"{% endif %}{% if s.anio %} data-anio="{{ s.anio }}"{% endif %}>
+<div class="linea"><span class="rol" title="{{ s.rol }}">{{ s.rol_corto }}{% if s.acumuladas %} <small>+{{ s.acumuladas }}</small>{% endif %}</span><span class="trib">{{ s.tribunal }}</span>{% if s.res_nombre %}<span class="fallo" title="{{ s.res_def }}{% if s.inferido %} Deducido de la parte resolutiva del PDF: el tribunal no lo publica.{% endif %}"><i class="pt s-{{ s.clase }}"></i>{{ s.res_nombre }}{% if s.inferido %}<span class="inf">· inferido</span>{% endif %}</span>{% endif %}{% if s.cs %}<span class="cs" title="{{ s.cs }}">Corte Suprema</span>{% endif %}{% if s.sin_doctrina %}<span class="pend" title="Aún sin doctrina redactada: se muestra la carátula del tribunal">Doctrina pendiente</span>{% endif %}<span class="fecha">{{ s.fecha_larga }}</span></div>
+<h3>{% if s.url_titulo %}<a href="{{ s.url_titulo }}" target="_blank" rel="noopener noreferrer">{{ s.titular }}</a>{% else %}{{ s.titular }}{% endif %}</h3>
+{% if s.empresa or s.mineral_l or s.proyecto or s.lugar %}<dl class="meta">{% if s.empresa %}<div><dt>Empresa</dt><dd>{{ s.empresa }}</dd></div>{% endif %}{% if s.mineral_l %}<div><dt>Mineral</dt><dd>{{ s.mineral_l|join(', ') }}</dd></div>{% endif %}{% if s.proyecto %}<div><dt>Proyecto</dt><dd>{{ s.proyecto }}</dd></div>{% endif %}{% if s.lugar %}<div><dt>Lugar</dt><dd>{{ s.lugar }}</dd></div>{% endif %}</dl>{% endif %}
+{% if s.resumen %}<p class="resumen">{{ s.resumen }}</p>{% endif %}
+{% if s.faena_l or s.subs %}<div class="etiquetas">{% for f in s.faena_l %}<span class="et fa">{{ f }}</span>{% endfor %}{% for m in s.subs %}<span class="et">{{ m }}</span>{% endfor %}</div>{% endif %}
+<div class="pie">{% if s.video %}<a href="{{ s.video }}" target="_blank" rel="noopener noreferrer">Alegatos ▶</a>{% endif %}{% if s.url_pdf %}<a href="{{ s.url_pdf }}" target="_blank" rel="noopener noreferrer">Sentencia ↓</a>{% endif %}{% if s.url_expediente %}<a href="{{ s.url_expediente }}" target="_blank" rel="noopener noreferrer">Expediente ↗</a>{% endif %}{% if s.url_noticia and s.url_noticia != s.url_expediente %}<a href="{{ s.url_noticia }}" target="_blank" rel="noopener noreferrer">Noticia del tribunal ↗</a>{% endif %}<a class="ancla-link" href="#{{ s.ancla }}" title="Enlace directo a esta ficha" aria-label="Enlace directo a {{ s.rol_corto }}">#</a>{% if s.con_detalle %}<button class="detalle" type="button" aria-expanded="false">Ver ficha completa →</button>{% endif %}</div>
+</article>
   {% endfor %}
   </div>
   <div class="vacio" id="vacio" hidden>Nada calza con ese filtro.</div>
@@ -566,7 +538,7 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
 </footer>
 </div>
 <div id="tip" role="tooltip"></div>
-
+<script id="detalles" type="application/json">{{ detalles_json|safe }}</script>
 <script>
 (function(){
   var raiz=document.documentElement, boton=document.getElementById('tema');
@@ -578,6 +550,18 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
     raiz.setAttribute('data-theme',d);
     try{localStorage.setItem('tema',d);}catch(e){}
   };
+
+  /* --- compensa la altura real de la barra de filtros fija --- */
+  var barraFiltros=document.querySelector('.filtros');
+  function altoFiltros(){
+    return (barraFiltros && innerWidth>720) ? Math.ceil(barraFiltros.getBoundingClientRect().height) + 16 : 16;
+  }
+  function medirFiltros(){
+    raiz.style.setProperty('--alto-filtros', altoFiltros()+'px');
+  }
+  medirFiltros();
+  addEventListener('resize', medirFiltros, {passive:true});
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(medirFiltros);
 
   /* --- tooltip: textContent, nunca innerHTML --- */
   var tip=document.getElementById('tip');
@@ -621,34 +605,134 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
   caja.addEventListener('pointerleave', soltar);
   caja.addEventListener('focusout', soltar);
 
-  /* --- ficha completa --- */
+  /* --- detalles bajo demanda (sin inflar el DOM inicial) --- */
+  var datosDet={o:{},d:{}};
+  try{datosDet=JSON.parse(document.getElementById('detalles').textContent);}catch(e){}
+  function crearEl(tag, cls, txt){
+    var el=document.createElement(tag);
+    if(cls) el.className=cls;
+    if(txt!=null) el.textContent=txt;
+    return el;
+  }
+  function montarDetalle(art){
+    var existente=art.querySelector('.fichadet');
+    if(existente) return existente;
+    var det=datosDet.d[art.id];
+    if(!det) return null;
+    var cont=crearEl('div','fichadet');
+    cont.hidden=true;
+    function bloque(titulo, ancho){
+      var d=crearEl('div', ancho ? 'det ancho' : 'det');
+      d.appendChild(crearEl('b', null, titulo));
+      cont.appendChild(d);
+      return d;
+    }
+    if(det.h && det.h.length){
+      var d=bloque('Historia de la causa', true), ol=crearEl('ol','hitos');
+      det.h.forEach(function(h){
+        var li=crearEl('li','h-'+h[0]);
+        var tm=crearEl('time', null, h[1]); tm.setAttribute('datetime', h[1]);
+        li.appendChild(tm);
+        if(h[3]){
+          var a=crearEl('a', null, h[2]);
+          a.href=h[3]; a.target='_blank'; a.rel='noopener noreferrer';
+          li.appendChild(a);
+        } else {
+          li.appendChild(crearEl('span', null, h[2]));
+        }
+        ol.appendChild(li);
+      });
+      d.appendChild(ol);
+    }
+    if(det.n && det.n.length){
+      var dn=bloque('Normas citadas'), pn=crearEl('div','pills');
+      det.n.forEach(function(x){ pn.appendChild(crearEl('span','pill',x)); });
+      dn.appendChild(pn);
+    }
+    if(det.a && det.a.length){
+      var da=bloque('Artículos más invocados'), pa=crearEl('div','pills');
+      det.a.forEach(function(x){ pa.appendChild(crearEl('span','pill mono',x)); });
+      da.appendChild(pa);
+    }
+    if(det.cs){
+      var dc=bloque('Corte Suprema'), pc=crearEl('div','pills');
+      pc.appendChild(crearEl('span','pill',det.cs));
+      dc.appendChild(pc);
+    }
+    if(det.r){ bloque('Ministro/a redactor/a').appendChild(crearEl('p',null,det.r)); }
+    if(det.c){ bloque('Competencia').appendChild(crearEl('p',null,'Art. '+det.c+' Ley 20.600')); }
+    if(det.o && datosDet.o[det.o]){
+      bloque('De dónde sale el texto', true).appendChild(crearEl('p',null,datosDet.o[det.o]));
+    }
+    art.appendChild(cont);
+    return cont;
+  }
+
   document.getElementById('lista').addEventListener('click', function(e){
     var b=e.target.closest('.detalle'); if(!b) return;
-    var d=b.closest('article').querySelector('.fichadet');
+    var art=b.closest('article'), d=montarDetalle(art);
+    if(!d) return;
     d.hidden=!d.hidden;
     b.setAttribute('aria-expanded', !d.hidden);
     b.textContent = d.hidden ? 'Ver ficha completa →' : 'Ocultar ficha ↑';
   });
 
-  /* --- filtros --- */
+  /* --- índice de búsqueda en memoria (sin tildes, sin duplicar HTML) --- */
+  function norm(s){
+    return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  }
   var fichas=[].slice.call(document.querySelectorAll('#lista article'));
+  var indice=fichas.map(function(f){
+    var det=datosDet.d[f.id]||{}, partes=[f.textContent];
+    if(det.n) partes.push(det.n.join(' '));
+    if(det.a) partes.push(det.a.join(' '));
+    if(det.cs) partes.push('corte suprema '+det.cs);
+    if(det.r) partes.push(det.r);
+    if(det.c) partes.push('art '+det.c);
+    if(det.x) partes.push(det.x);
+    if(det.h) det.h.forEach(function(h){ partes.push(h[2]); });
+    return norm(partes.join(' '));
+  });
+
+  /* --- filtros + sincronización con URL --- */
   var q=document.getElementById('q'), conteo=document.getElementById('conteo'),
       vacio=document.getElementById('vacio'), limpiar=document.getElementById('limpiar'),
       selects=[].slice.call(document.querySelectorAll('#selects select')),
-      activo='todo', materia=null;
+      chipsEl=document.getElementById('chips'), materiasEl=document.getElementById('materias'),
+      activo='todo', materia=null, iniciando=true;
 
   function contiene(lista, v){ return ('|'+(lista||'')+'|').indexOf('|'+v+'|')>-1; }
+  function marcarChips(cont, pred){
+    [].forEach.call(cont.querySelectorAll('.chip'), function(c){ c.setAttribute('aria-pressed', pred(c)); });
+  }
+  function resetear(){
+    q.value=''; materia=null; activo='todo';
+    selects.forEach(function(s){ s.value=''; });
+    marcarChips(chipsEl, function(c){ return c.dataset.f==='todo'; });
+    marcarChips(materiasEl, function(){ return false; });
+  }
+  function guardarURL(t, sel){
+    if(iniciando || !history.replaceState) return;
+    var p=new URLSearchParams();
+    if(t) p.set('q', q.value.trim());
+    if(activo!=='todo') p.set('f', activo);
+    if(materia) p.set('m', materia);
+    selects.forEach(function(s){ if(sel[s.dataset.campo]) p.set(s.dataset.campo, sel[s.dataset.campo]); });
+    var qs=p.toString(), dest=location.pathname+(qs?'?'+qs:'')+(location.hash||'');
+    try{history.replaceState(null,'',dest);}catch(e){}
+  }
 
   function pintar(){
-    var t=q.value.trim().toLowerCase(), n=0;
-    var sel={}; selects.forEach(function(s){ sel[s.dataset.campo]=s.value; s.classList.toggle('activo', !!s.value); });
-    fichas.forEach(function(f){
+    var t=norm(q.value.trim()), n=0, sel={};
+    selects.forEach(function(s){ sel[s.dataset.campo]=s.value; s.classList.toggle('activo', !!s.value); });
+    for(var i=0;i<fichas.length;i++){
+      var f=fichas[i];
       var pasaChip = activo==='todo'
         || (activo==='1ta'||activo==='2ta'||activo==='3ta') && f.dataset.t===activo
         || (activo==='acoge'||activo==='rechaza') && f.dataset.r===activo
         || activo==='pdf' && f.dataset.pdf==='1'
         || activo==='cs' && f.dataset.cs==='1';
-      var pasaTexto = !t || f.dataset.buscar.indexOf(t)>-1;
+      var pasaTexto = !t || indice[i].indexOf(t)>-1;
       var pasaMat = !materia || (f.dataset.mat||'').indexOf(materia)>-1;
       var pasaSel = (!sel.region || f.dataset.region===sel.region)
         && (!sel.empresa || f.dataset.empresa===sel.empresa)
@@ -657,41 +741,45 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
         && (!sel.faena || contiene(f.dataset.faena, sel.faena));
       var ver = pasaChip && pasaTexto && pasaMat && pasaSel;
       f.hidden=!ver; if(ver) n++;
-    });
+    }
     contorno('elegida', sel.region); filasDe('elegida', sel.region);
-    conteo.textContent = n + (n===1?' fallo':' fallos') + (n<fichas.length ? ' de '+fichas.length : '');
+    var activos=[];
+    if(activo!=='todo'){
+      var cAct=chipsEl.querySelector('.chip[data-f="'+activo+'"]');
+      if(cAct) activos.push(cAct.textContent);
+    }
+    if(materia) activos.push(materia);
+    selects.forEach(function(s){ if(s.value) activos.push(s.options[s.selectedIndex].textContent); });
+    if(q.value.trim()) activos.push('«'+q.value.trim()+'»');
+    conteo.textContent = n + (n===1?' fallo':' fallos') + (n<fichas.length ? ' de '+fichas.length : '')
+      + (activos.length ? ' · '+activos.join(' + ') : '');
     vacio.hidden = n>0;
-    limpiar.hidden = !(t || materia || activo!=='todo' || selects.some(function(s){return s.value;}));
+    limpiar.hidden = !activos.length;
+    guardarURL(t, sel);
+    medirFiltros();
   }
+
   q.addEventListener('input', pintar);
   selects.forEach(function(s){ s.addEventListener('change', pintar); });
-  function marcarChips(cont, pred){
-    [].forEach.call(cont.querySelectorAll('.chip'), function(c){ c.setAttribute('aria-pressed', pred(c)); });
-  }
-  document.getElementById('chips').addEventListener('click', function(e){
+  chipsEl.addEventListener('click', function(e){
     var b=e.target.closest('.chip'); if(!b) return;
     activo=b.dataset.f; marcarChips(this, function(c){ return c===b; }); pintar();
   });
-  document.getElementById('materias').addEventListener('click', function(e){
+  materiasEl.addEventListener('click', function(e){
     var b=e.target.closest('.chip'); if(!b) return;
     var yaEstaba = materia===b.dataset.m;
     materia = yaEstaba ? null : b.dataset.m;
     marcarChips(this, function(c){ return !yaEstaba && c===b; }); pintar();
   });
-  limpiar.addEventListener('click', function(){
-    q.value=''; materia=null; activo='todo';
-    selects.forEach(function(s){ s.value=''; });
-    marcarChips(document.getElementById('chips'), function(c){ return c.dataset.f==='todo'; });
-    marcarChips(document.getElementById('materias'), function(){ return false; });
-    pintar();
-  });
+  limpiar.addEventListener('click', function(){ resetear(); pintar(); });
 
-  /* --- los gráficos filtran las fichas --- */
+  /* --- los gráficos filtran las fichas (limpian filtros previos para no cruzar en silencio) --- */
   function aplicar(campo, valor){
+    resetear();
     if(campo==='q'){ q.value=valor; }
     else selects.forEach(function(s){ if(s.dataset.campo===campo) s.value=valor; });
     pintar();
-    document.getElementById('fallos').scrollIntoView();
+    document.getElementById('fallos').scrollIntoView({block:'start'});
   }
   document.getElementById('panorama').addEventListener('click', function(e){
     var el=e.target.closest('[data-filtro]'); if(!el || el.disabled) return;
@@ -701,16 +789,55 @@ footer{margin-top:2rem;padding-top:1.4rem;border-top:1px solid var(--linea);colo
     var el=e.target.closest('g[data-filtro]');
     if(el && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); aplicar(el.dataset.filtro, el.dataset.valor); }
   });
+
+  /* --- leer filtros desde ?region=...&mineral=... al abrir la página --- */
+  (function leerURL(){
+    var p=new URLSearchParams(location.search);
+    if(p.get('q')) q.value=p.get('q');
+    var f=p.get('f');
+    if(f && chipsEl.querySelector('.chip[data-f="'+f+'"]')){
+      activo=f; marcarChips(chipsEl, function(c){ return c.dataset.f===f; });
+    }
+    var m=p.get('m');
+    if(m && materiasEl.querySelector('.chip[data-m="'+m+'"]')){
+      materia=m; marcarChips(materiasEl, function(c){ return c.dataset.m===m; });
+    }
+    selects.forEach(function(s){
+      var v=p.get(s.dataset.campo);
+      if(v) s.value=v;
+    });
+  })();
+  iniciando=false;
   pintar();
 
   /* --- enlace directo a una ficha (veta.html#2ta-r-1-2020): la abre y la trae a la vista --- */
   function irAFicha(){
-    var a=document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var id='';
+    try{id=decodeURIComponent(location.hash.slice(1));}catch(e){return;}
+    if(!id) return;
+    var a=document.getElementById(id);
     if(!a || a.tagName!=='ARTICLE') return;
-    if(a.hidden) limpiar.click();
-    var b=a.querySelector('.detalle'), d=a.querySelector('.fichadet');
-    if(b && d && d.hidden) b.click();
-    a.scrollIntoView({block:'start'});
+    if(a.hidden){ resetear(); pintar(); }
+    var b=a.querySelector('.detalle'), d=montarDetalle(a);
+    if(b && d && d.hidden){
+      d.hidden=false;
+      b.setAttribute('aria-expanded','true');
+      b.textContent='Ocultar ficha ↑';
+    }
+    function alinear(){
+      medirFiltros();
+      var objetivo = altoFiltros();
+      var delta = a.getBoundingClientRect().top - objetivo;
+      if(Math.abs(delta) > 2){
+        scrollBy({top: delta, behavior: 'auto'});
+        requestAnimationFrame(function(){
+          var d2 = a.getBoundingClientRect().top - altoFiltros();
+          if(Math.abs(d2) > 2) scrollBy({top: d2, behavior: 'auto'});
+        });
+      }
+    }
+    requestAnimationFrame(function(){ requestAnimationFrame(alinear); });
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(alinear);
   }
   addEventListener('hashchange', irAFicha);
   if(document.readyState==='complete') irAFicha(); else addEventListener('load', irAFicha);

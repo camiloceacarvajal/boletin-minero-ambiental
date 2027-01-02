@@ -12,11 +12,12 @@ from email.utils import format_datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from boletin import resultados
+from boletin import fuentes, resultados
 
 SITIO = "https://camiloceacarvajal.github.io/boletin-minero-ambiental/"
 TRIBUNAL = {"1ta": "Primer Tribunal Ambiental", "2ta": "Segundo Tribunal Ambiental",
             "3ta": "Tercer Tribunal Ambiental"}
+BASE_FUENTE = {"1ta": fuentes.API_1TA, "2ta": fuentes.URL_2TA, "3ta": fuentes.URL_3TA}
 
 # Columnas públicas, en este orden. El texto íntegro y las rutas locales no salen.
 COLUMNAS = ("tribunal", "rol", "fecha_fallo", "materia", "caratula", "resultado", "decision",
@@ -36,6 +37,7 @@ def ancla(fuente, rol):
 
 def _fila(s):
     res = s.get("resultado") or resultados.normalizar(s.get("resuelve") or s.get("resuelve_inf"))
+    base = BASE_FUENTE.get(s["fuente"])
     return {
         "tribunal": TRIBUNAL.get(s["fuente"], s["fuente"]),
         "rol": s["rol"],
@@ -55,9 +57,9 @@ def _fila(s):
         "titular": s.get("titular"),
         "resumen": s.get("resumen"),
         "origen_texto": s.get("origen_texto"),
-        "url_expediente": s.get("url_expediente"),
-        "url_sentencia": s.get("url_pdf"),
-        "url_noticia": s.get("url_noticia"),
+        "url_expediente": fuentes.limpiar_url(s.get("url_expediente"), base),
+        "url_sentencia": fuentes.limpiar_url(s.get("url_pdf"), base),
+        "url_noticia": fuentes.limpiar_url(s.get("url_noticia"), base),
         "url_ficha": f"{SITIO}veta.html#{ancla(s['fuente'], s['rol'])}",
     }
 

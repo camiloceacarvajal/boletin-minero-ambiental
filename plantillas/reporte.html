@@ -24,8 +24,20 @@
   .enlace a { color:#7a2e2e; }
   footer { margin-top:2rem; font-family:system-ui,sans-serif; font-size:.72rem;
            color:#666; border-top:1px solid #ddd; padding-top:.8rem; }
-  @media print { body { padding:0 } .indice { background:none; border:1px solid #ccc } }
+  .barra-rep { display:flex; align-items:center; gap:1rem; font-family:system-ui,sans-serif;
+               font-size:.82rem; margin-bottom:1.2rem; padding-bottom:.7rem; border-bottom:1px solid #e5e0d8; }
+  .barra-rep a { color:#7a2e2e; text-decoration:none; font-weight:600; }
+  .barra-rep a:hover { text-decoration:underline; }
+  .barra-rep button { margin-left:auto; background:#7a2e2e; color:#fff; border:0; border-radius:6px;
+                      padding:.4rem .85rem; font:inherit; font-weight:600; cursor:pointer; }
+  .barra-rep button:hover { background:#5c2020; }
+  @media print { body { padding:0 } .indice { background:none; border:1px solid #ccc } .barra-rep { display:none } }
 </style>
+<nav class="barra-rep" aria-label="Navegación">
+  <a href="veta.html">← Volver al boletín</a>
+  <a href="index.html">Portada</a>
+  <button type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
+</nav>
 <header>
   <h1>{{ titulo }}</h1>
   <div class="periodo">{{ desde }} — {{ hasta }} · {{ total }} sentencias</div>
@@ -37,16 +49,13 @@
 </div>
 
 {% for s in sentencias %}
-<article>
+<article{% if s.ancla %} id="{{ s.ancla }}"{% endif %}>
   <p class="titular">{{ loop.index }}. {{ s.titular }}</p>
   <div class="meta">
-    <span class="rol">{{ s.rol }}</span> ·
-    {{ s.materia }} · {{ s.region }} · {{ s.fecha_larga }} ·
-    <strong>{{ s.res_nombre }}</strong>
-    {% if s.destacada %} · <span class="estrellas">★ destacada</span>{% endif %}
+    <span class="rol">{{ s.rol }}</span>{% if s.materia %} · {{ s.materia }}{% endif %}{% if s.region_l %} · {{ s.region_l }}{% endif %}{% if s.fecha_larga %} · {{ s.fecha_larga }}{% endif %}{% if s.res_nombre %} · <strong>{{ s.res_nombre }}</strong>{% endif %}{% if s.destacada %} · <span class="estrellas">★ destacada</span>{% endif %}
   </div>
-  <p class="resumen">{{ s.resumen }}</p>
-  {% if s.url_pdf %}<div class="enlace"><a href="{{ s.url_pdf }}">Texto íntegro de la sentencia</a></div>{% endif %}
+  {% if s.resumen %}<p class="resumen">{{ s.resumen }}</p>{% endif %}
+  {% if s.url_pdf %}<div class="enlace"><a href="{{ s.url_pdf }}" target="_blank" rel="noopener noreferrer">Texto íntegro de la sentencia ↗</a></div>{% elif s.url_principal %}<div class="enlace"><a href="{{ s.url_principal }}" target="_blank" rel="noopener noreferrer">Expediente / noticia del tribunal ↗</a></div>{% endif %}
 </article>
 {% endfor %}
 

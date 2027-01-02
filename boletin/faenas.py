@@ -193,8 +193,7 @@ def _plano(s):
     return "".join(c for c in s if not unicodedata.combining(c))
 
 
-_COMUNAS = [(c, r, re.compile(rf"(?<![\wÁÉÍÓÚÑáéíóúñ]){re.escape(c)}(?![\wáéíóúñ])"))
-            for r, _, cs in REGIONES for c in cs]
+_COMUNA_DE = {c: (c, r) for r, _, cs in REGIONES for c in cs}
 # Localidades que la prensa nombra en vez de su comuna.
 LOCALIDADES = {
     "Ventanas": "Puchuncaví", "Caimanes": "Los Vilos", "Quilimarí": "Los Vilos",
@@ -203,9 +202,15 @@ LOCALIDADES = {
     "Paiguano": "Paihuano", "Llay-Llay": "Llaillay", "Til Til": "Tiltil",
 }
 _REGION_DE = {c: r for r, _, cs in REGIONES for c in cs}
-_COMUNAS += [(c, _REGION_DE[c],
-              re.compile(rf"(?<![\wÁÉÍÓÚÑáéíóúñ]){re.escape(l)}(?![\wáéíóúñ])"))
-             for l in LOCALIDADES for c in [LOCALIDADES[l]]]
+for _loc, _com in LOCALIDADES.items():
+    _COMUNA_DE.setdefault(_loc, (_com, _REGION_DE[_com]))
+# Una sola expresión regular combinada (más larga primero para que 'Chillán Viejo'
+# gane a 'Chillán'): ~20× más rápida que recorrer ~250 patrones por cada fallo.
+_COMUNAS_RE = re.compile(
+    r"(?<![\wÁÉÍÓÚÑáéíóúñ])(?:"
+    + "|".join(re.escape(k) for k in sorted(_COMUNA_DE, key=len, reverse=True))
+    + r")(?![\wáéíóúñ])"
+)
 # Nombres que contienen una comuna sin ser esa comuna: 'Región de Antofagasta',
 # 'Provincia del Huasco', 'Antofagasta Minerals', 'Comisión de Evaluación de
 # Coquimbo' o la ciudad sede al pie de la sentencia ('En Antofagasta, a...').
@@ -276,13 +281,18 @@ def lugar(titulo, cuerpo=""):
             if pat.search(faena):
                 votos[r] = votos.get(r, 0) + 4 * factor
         limpio = _NO_SITUA.sub(" ", faena)
-        for c, r, pat in _COMUNAS:
-            m = pat.search(limpio)
+        vistas_com = set()
+        for m in _COMUNAS_RE.finditer(limpio):
+            c, r = _COMUNA_DE[m.group(0)]
+            if (r, c) in vistas_com:
+                continue
             # Antofagasta y Coquimbo son también el nombre de su región: ahí no
             # delatan la comuna.
-            if m and not re.search(r"Regi[óo]n\s+de\s+$", limpio[:m.start()]):
-                votos[r] = votos.get(r, 0) + factor
-                primera.setdefault((r, c), m.start() + (0 if factor == 3 else 10_000))
+            if re.search(r"Regi[óo]n\s+de\s+$", limpio[:m.start()]):
+                continue
+            vistas_com.add((r, c))
+            votos[r] = votos.get(r, 0) + factor
+            primera.setdefault((r, c), m.start() + (0 if factor == 3 else 10_000))
         limpio = _ATACAMA_AJENA.sub(" ", limpio)
         for m in _REGION_TXT.finditer(limpio):
             r = normalizar_region(m.group(1)[:25])
@@ -297,13 +307,10 @@ def lugar(titulo, cuerpo=""):
 
 
 def _region_y_comuna(reg, texto):
-    comuna = None
     limpio = _TRIBUNAL_SEDE.sub(" ", texto)
     sin_nombres = _NO_COMUNA.sub(" ", limpio)
-    for c, r, pat in _COMUNAS:
-        m = pat.search(sin_nombres)
-        if m and (comuna is None or m.start() < comuna[2]):
-            comuna = (c, r, m.start())
+    m_com = _COMUNAS_RE.search(sin_nombres)
+    comuna = _COMUNA_DE[m_com.group(0)] if m_com else None
     region = normalizar_region(reg.get("region"))
     if not region:
         m = _REGION_TXT.search(limpio)

@@ -12,7 +12,7 @@ import time
 import unicodedata
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -53,6 +53,32 @@ def _get(url, **kw):
 def _limpiar(s):
     s = unicodedata.normalize("NFKC", s or "")
     return re.sub(r"\s+", " ", s).strip()
+
+
+def limpiar_url(url, base=None):
+    """Limpia URLs malformadas que vienen del HTML de los tribunales.
+
+    Corrige typos comunes ('hhttps://'), resuelve rutas relativas contra `base`,
+    recorta basura pegada por atributos mal cerrados ('...400219 rel=', comillas)
+    y descarta anclas vacías ('#') o esquemas no HTTP(S).
+    """
+    if not url:
+        return None
+    u = str(url).strip()
+    if not u or u.startswith("#"):
+        return None
+    # Corta basura que queda tras un espacio por href sin comilla de cierre.
+    u = u.split()[0].strip("\"'<>")
+    if u.lower().startswith("hhttps://"):
+        u = "https://" + u[9:]
+    elif u.lower().startswith("hhttp://"):
+        u = "http://" + u[8:]
+    if u.startswith("/") and base:
+        u = urljoin(base, u)
+    p = urlparse(u)
+    if p.scheme not in ("http", "https") or not p.netloc:
+        return None
+    return u
 
 
 def _fecha_iso(txt):
@@ -103,9 +129,11 @@ def segundo_tribunal_ambiental():
             # cualquier .pdf, prefiriendo el que se anuncia como sentencia.
             pdfs, otros = [], []
             for a in desc_celda.find_all("a", href=True):
+                u = limpiar_url(a["href"], URL_2TA)
+                if not u:
+                    continue
                 etiqueta = _limpiar(a.get_text()).lower()
-                (pdfs if a["href"].lower().endswith(".pdf") else otros).append(
-                    (etiqueta, a["href"]))
+                (pdfs if u.lower().endswith(".pdf") else otros).append((etiqueta, u))
 
             pdf = next((u for k, u in pdfs if "sentencia" in k), None) \
                 or (pdfs[0][1] if pdfs else None)
@@ -395,14 +423,16 @@ def tercer_tribunal_ambiental(listados=LISTADOS_3TA):
             celda = celdas[c["caratula"]]
             pdf = video = None
             for a in celda.find_all("a", href=True):
-                h = a["href"]
+                h = limpiar_url(a["href"], URL_3TA)
+                if not h:
+                    continue
                 if h.lower().endswith(".pdf") and not pdf:
                     pdf = h
                 elif _es_video(h):
                     video = h
             if not pdf:   # las conciliaciones dejan el acta en la columna del rol
-                pdf = next((a["href"] for a in celdas[c["rol"]].find_all("a", href=True)
-                            if a["href"].lower().endswith(".pdf")), None)
+                pdf = next((u for a in celdas[c["rol"]].find_all("a", href=True)
+                            if (u := limpiar_url(a["href"], URL_3TA)) and u.lower().endswith(".pdf")), None)
             caratula = _limpiar(celda.get_text(" ")).replace("Sentencia " + rol, " ")
             # 'Rol Corte Suprema: 90-2024' es rastro de casación: va a la
             # descripción, no a la carátula.
@@ -412,8 +442,8 @@ def tercer_tribunal_ambiental(listados=LISTADOS_3TA):
                 caratula = caratula.replace(sobra, " ")
             # El rol repetido al final ('... S-2-2014 renovación S-2-2014').
             caratula = _limpiar(re.sub(r"\s+[RDSC][\s-]\d{1,4}-\d{4}\b.*$", " ", caratula))
-            expediente = next((a["href"] for a in celdas[c["rol"]].find_all("a", href=True)
-                               if not a["href"].lower().endswith(".pdf")), None)
+            expediente = next((u for a in celdas[c["rol"]].find_all("a", href=True)
+                               if (u := limpiar_url(a["href"], URL_3TA)) and not u.lower().endswith(".pdf")), None)
             def celda_txt(clave):
                 i = c[clave]
                 return _limpiar(celdas[i].get_text(" ")) if i is not None and i < len(celdas) else ""

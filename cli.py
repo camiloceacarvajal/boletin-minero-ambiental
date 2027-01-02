@@ -54,8 +54,13 @@ def ingestar(args):
         origen = "el respaldo"
 
     nuevas = 0
+    bases = {"1ta": fuentes.API_1TA, "2ta": fuentes.URL_2TA, "3ta": fuentes.URL_3TA}
+    base = bases.get(args.fuente)
     with almacen.abrir(DB) as con:
         for reg in registros:
+            for k in ("url_pdf", "url_expediente", "url_noticia", "video"):
+                if reg.get(k):
+                    reg[k] = fuentes.limpiar_url(reg[k], base)
             nuevas += almacen.guardar(con, reg)
     print(f"{len(registros)} sentencias en {origen}, {nuevas} nuevas")
 
@@ -163,7 +168,7 @@ def clasificar(args):
             # Lo verificado a mano manda: un parque fotovoltaico que nombra a
             # una 'minera' vecina no es un fallo minero.
             m = correcciones.ficha(f["fuente"], f["rol"]).get("minero", es_minero(campo))
-            almacen.actualizar(con, f["id"], minero=int(m), puntaje_min=puntaje(campo))
+            almacen.actualizar(con, f["id"], commit=False, minero=int(m), puntaje_min=puntaje(campo))
             n += m
     print(f"{n} sentencias mineras marcadas")
 
@@ -257,7 +262,7 @@ def indexar(args):
                 # Sin texto curado, el titular del 1TA es el de su noticia.
                 campos["origen_texto"] = "tribunal" if f["fuente"] == "1ta" else None
             if campos:
-                almacen.actualizar(con, f["id"], **campos)
+                almacen.actualizar(con, f["id"], commit=False, **campos)
             n += 1
     print(f"{n} sentencias indexadas")
 

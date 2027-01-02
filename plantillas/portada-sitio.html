@@ -27,6 +27,11 @@
   --linea:#2e2925;--cobre:#f59e0b;--cobre-suave:#3a2a12;
   --s-acoge:#338ced;--s-rechaza:#eb6263;--s-otro:#00a888;
   --sombra:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7)}}
+:root[data-theme=dark]{
+  --bg:#12100e;--panel:#1c1917;--tinta:#f5f1ec;--suave:#b3aba4;--tenue:#8a827b;
+  --linea:#2e2925;--cobre:#f59e0b;--cobre-suave:#3a2a12;
+  --s-acoge:#338ced;--s-rechaza:#eb6263;--s-otro:#00a888;
+  --sombra:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.7)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tinta);font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .caja{max-width:64rem;margin:0 auto;padding:1.2rem 1.25rem 4rem}
@@ -69,7 +74,8 @@ h2{font-family:Fraunces,Georgia,serif;font-size:1.6rem;font-weight:600;letter-sp
 .lado p{margin:0;color:var(--suave);font-size:.9rem}
 .ir{color:var(--cobre);font-size:.82rem;font-weight:600;margin-top:.5rem;display:block}
 .mins{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem}
-.mins span{font-size:.78rem;background:var(--cobre-suave);color:var(--cobre);border-radius:999px;padding:.2rem .65rem;font-weight:500}
+.mins a{font-size:.78rem;background:var(--cobre-suave);color:var(--cobre);border-radius:999px;padding:.22rem .68rem;font-weight:500;text-decoration:none;border:1px solid transparent;transition:.15s}
+.mins a:hover{border-color:var(--cobre)}
 .aviso{background:var(--panel);border:1px solid var(--linea);border-radius:12px;padding:1rem 1.2rem;font-size:.88rem;color:var(--suave);margin-top:2rem}
 footer{margin-top:2.5rem;padding-top:1.3rem;border-top:1px solid var(--linea);color:var(--tenue);font-size:.82rem}
 </style>
@@ -101,7 +107,7 @@ footer{margin-top:2.5rem;padding-top:1.3rem;border-top:1px solid var(--linea);co
   <div>
     <h2>Últimos fallos</h2>
     {% for s in recientes %}
-    <a class="reciente c-{{ s.clase }}" href="veta.html">
+    <a class="reciente c-{{ s.clase }}" href="veta.html#{{ s.ancla }}">
       <small>{{ s.tribunal }} · {{ s.fecha_larga }}{% if s.empresa %} · {{ s.empresa }}{% endif %}</small>
       <strong>{{ s.titular }}</strong>
       {% if s.res_nombre %}<span>{{ s.res_nombre }}</span>{% endif %}
@@ -117,7 +123,7 @@ footer{margin-top:2.5rem;padding-top:1.3rem;border-top:1px solid var(--linea);co
       <p>Las fichas con doctrina, en orden y maquetadas para guardar en PDF.</p>
       <span class="ir">Abrir →</span></a>
     {% if minerales %}<div class="tarjeta" style="padding:0 .2rem"><h3 style="font-size:1rem;margin-top:.6rem">Por mineral</h3>
-      <div class="mins">{% for m, n in minerales %}<span>{{ m|capitalize }} · {{ n }}</span>{% endfor %}</div></div>{% endif %}
+      <div class="mins">{% for m, n in minerales %}<a href="veta.html?mineral={{ m|urlencode }}#fallos">{{ m|capitalize }} · {{ n }}</a>{% endfor %}</div></div>{% endif %}
   </div>
 </div>
 
@@ -130,4 +136,5 @@ ficha enlaza al texto o expediente publicado por el tribunal. Antes de usar esto
   Datos: <a href="datos/fallos-mineros.csv">CSV</a>, <a href="datos/fallos-mineros.json">JSON</a> · <a href="feed.xml">RSS</a>
 </footer>
 </div>
+<script>try{var g=localStorage.getItem('tema');if(g)document.documentElement.setAttribute('data-theme',g);}catch(e){}</script>
 </html>

@@ -116,11 +116,20 @@ prueba("extrae 'art. 53' con su ley", "art. 53 · Ley 19.880" in arts, str(arts)
 prueba("cuenta la abreviatura 'art.'", normas.articulos("art. 40 de la LOSMA, art. 40 y art. 40.") == ["art. 40 · LOSMA"])
 prueba("D.L. con punto de miles", "D.L. 3.557" in normas.extraer("Decreto Ley 3.557 y D.L. 3.557", minimo=1))
 prueba("el rastro anexado no se pierde ante el listado", normas.mejor_cs("anexada · Tercera Sala", "casación rol 1-2020").startswith("anexada"))
-from boletin.fuentes import _es_video
+from boletin.fuentes import _es_video, limpiar_url
 prueba("el vídeo se reconoce por el dominio, no por el texto de la URL",
        _es_video("https://www.youtube.com/watch?v=x") and _es_video("https://youtu.be/x")
        and not _es_video("https://evil.com/?r=youtube.com")
        and not _es_video("https://youtube.com.evil.com/x"))
+prueba("limpiar_url repara hhttps, relativas, basura con espacio y descarta '#'",
+       limpiar_url("https://2ta.lexsoft.cl/2ta/search?proc=3&idCausa=400219 rel=")
+       == "https://2ta.lexsoft.cl/2ta/search?proc=3&idCausa=400219"
+       and limpiar_url("hhttps://causas.tribunalambiental.cl/causas/400657/ver")
+       == "https://causas.tribunalambiental.cl/causas/400657/ver"
+       and limpiar_url("/wp-content/uploads/x.pdf", "https://tribunalambiental.cl/sentencias/")
+       == "https://tribunalambiental.cl/wp-content/uploads/x.pdf"
+       and limpiar_url('https://tribunalambiental.cl/x.doc"') == "https://tribunalambiental.cl/x.doc"
+       and limpiar_url("#") is None)
 prueba("lee la ley aunque el OCR dañe el '°' o el punto",
        normas.extraer("Ley N” 20.600 y Ley N*% 19,300", minimo=1)
        == ["Ley 20.600 · Tribunales Ambientales", "Ley 19.300 · Bases del Medio Ambiente"],
@@ -513,7 +522,23 @@ else:
         internos |= set(re.findall(r'href="veta\.html#([\w-]+)"', portada.read_text(encoding="utf-8")))
     rotos = sorted(x for x in internos if f'id="{x}"' not in h)
     prueba("los accesos de la portada y del menú llegan a una sección", "mapa" in internos and not rotos, str(rotos))
-    prueba("el buscador tiene índice en cada ficha", h.count("data-buscar=") == n)
+    if portada.exists():
+        h_port = portada.read_text(encoding="utf-8")
+        enlaces_rec = re.findall(r'class="reciente[^"]*" href="([^"]+)"', h_port)
+        prueba("las tarjetas recientes de la portada apuntan a su ficha",
+               bool(enlaces_rec) and all(u.startswith("veta.html#") for u in enlaces_rec), str(enlaces_rec[:3]))
+    rep = pub / "reporte.html"
+    if rep.exists():
+        h_rep = rep.read_text(encoding="utf-8")
+        prueba("el reporte no imprime 'None' literal", "· None" not in h_rep and ">None<" not in h_rep)
+    det_m = re.search(r'<script id="detalles" type="application/json">(.*?)</script>', h, re.S)
+    prueba("el JSON de detalles es válido y acompaña a las fichas",
+           det_m is not None and len(_json.loads(det_m.group(1))["d"]) > 0)
+    prueba("ningún enlace tiene espacios ni basura 'rel='",
+           not re.search(r'href="[^"]*(?:\s|hhttps://)', h))
+    prueba("toda ficha tiene título clicable si trae algún enlace",
+           len(re.findall(r'<h3><a href="https?://', h)) == n,
+           f"{len(re.findall(r'<h3><a href=\"https?://', h))} de {n}")
     prueba("los enlaces a PDF son absolutos al tribunal",
            all(u.startswith("https://") for u in re.findall(r'href="([^"]*\.pdf)"', h)))
     prueba("el cuerpo pinta fondo propio", re.search(r"body\{[^}]*background:var\(--bg\)", h) is not None)

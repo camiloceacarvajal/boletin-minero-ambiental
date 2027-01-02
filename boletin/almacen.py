@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS sentencias (
     UNIQUE (fuente, rol)
 );
 CREATE INDEX IF NOT EXISTS idx_fecha ON sentencias (fecha_fallo DESC);
+CREATE INDEX IF NOT EXISTS idx_minero_fecha ON sentencias (minero, fecha_fallo DESC);
 CREATE INDEX IF NOT EXISTS idx_pend  ON sentencias (titular) WHERE titular IS NULL;
 """
 
@@ -71,6 +72,10 @@ def abrir(ruta="boletin.db", timeout=30):
     # timeout: un paso largo (bajar, ocr) puede tener la base tomada.
     con = sqlite3.connect(ruta, timeout=timeout)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA synchronous=NORMAL")
+    con.execute("PRAGMA temp_store=MEMORY")
+    con.execute("PRAGMA cache_size=-16000")
     con.executescript(ESQUEMA)
     _migrar(con)
     try:
@@ -114,13 +119,18 @@ def pendientes(con, campo="titular", limite=50):
         " ORDER BY fecha_fallo DESC LIMIT ?", (limite,)).fetchall()
 
 
-def actualizar(con, id_, **campos):
-    """Escribe y confirma de inmediato: los pasos largos (bajar, ocr) no deben
-    retener la transacción durante minutos ni perder el trabajo si se cortan."""
+def actualizar(con, id_, commit=True, **campos):
+    """Actualiza columnas de una sentencia.
+
+    Por defecto confirma de inmediato (útil en pasos largos como bajar/ocr).
+    En lotes rápidos (`clasificar`, `indexar`) conviene `commit=False` y confirmar
+    una sola vez al cerrar la conexión para evitar cientos de fsync por corrida.
+    """
     sets = ", ".join(f"{k} = ?" for k in campos)
     con.execute(f"UPDATE sentencias SET {sets} WHERE id = ?",
                 (*campos.values(), id_))
-    con.commit()
+    if commit:
+        con.commit()
 
 
 def exportar_pendientes(con, limite=40):
