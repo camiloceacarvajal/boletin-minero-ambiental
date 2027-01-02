@@ -10,7 +10,7 @@
 Ingesta, clasifica, indexa y publica las sentencias de los tres tribunales
 ambientales de Chile sobre faenas, concesiones y proyectos mineros.
 <!-- cifras:portada -->
-**144 fallos mineros, de 983 sentencias revisadas**, cada uno con su empresa,
+**144 fallos mineros, de 984 sentencias revisadas**, cada uno con su empresa,
 mineral, región, resultado y, cuando la hubo, la historia de la causa. Se actualiza
 solo cada día, y los datos se descargan en CSV, JSON o RSS.
 <!-- /cifras:portada -->
@@ -29,13 +29,13 @@ Imagen del 21 de diciembre de 2026; mapa esquemático y sin valor legal.
 | | |
 |---|---|
 | Fuentes | 1.º T.A. Antofagasta · 2.º T.A. Santiago · 3.º T.A. Valdivia |
-| Base | 983 sentencias (2013–2026), 144 clasificadas como mineras |
+| Base | 984 sentencias (2013–2026), 144 clasificadas como mineras |
 | Resultado | acoge 43 · rechaza 62 · otro 39 (conciliación, medida cautelar, desistimiento…) |
 | Detalle minero | 56 empresas o grupos, mineral, faena o proyecto, 12 regiones de norte a sur, tema del conflicto |
 | Historia de la causa | 10 causas con sus cautelares, conciliaciones y lo que dijo la Corte Suprema, en una sola ficha |
 | Salida | portada, boletín con mapa y seis gráficos que filtran las fichas, reporte imprimible, datos abiertos (CSV, JSON) y RSS |
 | Coste | **cero**: ni API de pago ni servidor. GitHub Pages + Actions |
-| Pruebas | 185, más validación del dato curado en cada `push` |
+| Pruebas | 190, más validación del dato curado en cada `push` |
 <!-- /cifras:tabla -->
 
 Mismo modelo de producto que [La Quinta Sala](https://laquintasala.cl) —boletín
@@ -45,7 +45,7 @@ en el camino.
 **In English.**
 <!-- cifras:english -->
 *La Veta* tracks the 144 mining-related rulings (2014–2026) of Chile's three
-environmental courts, out of 983 judgments it reads every day. Each ruling is tagged
+environmental courts, out of 984 judgments it reads every day. Each ruling is tagged
 with company, mineral, region, outcome and the case history, and links back to the court's own
 file. Deterministic Python (regex, no LLM in the pipeline), SQLite, a daily GitHub Actions run
 and GitHub Pages: no server, no paid API. Open data: [CSV](https://camiloceacarvajal.github.io/boletin-minero-ambiental/datos/fallos-mineros.csv), [JSON](https://camiloceacarvajal.github.io/boletin-minero-ambiental/datos/fallos-mineros.json), [RSS](https://camiloceacarvajal.github.io/boletin-minero-ambiental/feed.xml).
@@ -178,7 +178,7 @@ Cada paso es idempotente: se puede cortar y retomar sin duplicar nada.
 |---|---|---|---|
 | **1.º T.A.** Antofagasta (`1ta`) | Titular y resumen **ya redactados por el tribunal** en su sala de prensa | 135 | 59 (44 %) |
 | **2.º T.A.** Santiago (`2ta`) | Tabla estructurada, resultado publicado y PDF íntegro | 456 | 76 (17 %) |
-| **3.º T.A.** Valdivia (`3ta`) | **Ministro redactor**, competencia del art. 17 y vídeo de los alegatos | 392 | 9 (2 %) |
+| **3.º T.A.** Valdivia (`3ta`) | **Ministro redactor**, competencia del art. 17 y vídeo de los alegatos | 393 | 9 (2 %) |
 <!-- /cifras:fuentes -->
 
 El 1.º T.A. no tiene listado de sentencias: se lee el archivo completo de su sala
@@ -335,7 +335,7 @@ guardar una cadena vacía; `ocr` los rescata con tesseract en español. Es lento
 Las escribe `python3 cli.py cifras` desde la base, y el workflow diario las rehace.
 
 <!-- cifras:estado -->
-**144 sentencias mineras de 983 en la base, 143 con doctrina y resumen.**
+**144 sentencias mineras de 984 en la base, 143 con doctrina y resumen.**
 
 | | |
 |---|---|
