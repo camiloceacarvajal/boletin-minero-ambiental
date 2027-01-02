@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from boletin import almacen, controversias, materias, minero, normas, sitio
+from boletin import (almacen, controversias, correcciones, faenas, fuentes, materias, minero,
+                     noticias, normas, resultados, sitio)
 from boletin.documentos import MINIMO_UTIL, _normalizar
 
 FALLOS = []
@@ -115,11 +116,20 @@ prueba("extrae 'art. 53' con su ley", "art. 53 · Ley 19.880" in arts, str(arts)
 prueba("cuenta la abreviatura 'art.'", normas.articulos("art. 40 de la LOSMA, art. 40 y art. 40.") == ["art. 40 · LOSMA"])
 prueba("D.L. con punto de miles", "D.L. 3.557" in normas.extraer("Decreto Ley 3.557 y D.L. 3.557", minimo=1))
 prueba("el rastro anexado no se pierde ante el listado", normas.mejor_cs("anexada · Tercera Sala", "casación rol 1-2020").startswith("anexada"))
-from boletin.fuentes import _es_video
+from boletin.fuentes import _es_video, limpiar_url
 prueba("el vídeo se reconoce por el dominio, no por el texto de la URL",
        _es_video("https://www.youtube.com/watch?v=x") and _es_video("https://youtu.be/x")
        and not _es_video("https://evil.com/?r=youtube.com")
        and not _es_video("https://youtube.com.evil.com/x"))
+prueba("limpiar_url repara hhttps, relativas, basura con espacio y descarta '#'",
+       limpiar_url("https://2ta.lexsoft.cl/2ta/search?proc=3&idCausa=400219 rel=")
+       == "https://2ta.lexsoft.cl/2ta/search?proc=3&idCausa=400219"
+       and limpiar_url("hhttps://causas.tribunalambiental.cl/causas/400657/ver")
+       == "https://causas.tribunalambiental.cl/causas/400657/ver"
+       and limpiar_url("/wp-content/uploads/x.pdf", "https://tribunalambiental.cl/sentencias/")
+       == "https://tribunalambiental.cl/wp-content/uploads/x.pdf"
+       and limpiar_url('https://tribunalambiental.cl/x.doc"') == "https://tribunalambiental.cl/x.doc"
+       and limpiar_url("#") is None)
 prueba("lee la ley aunque el OCR dañe el '°' o el punto",
        normas.extraer("Ley N” 20.600 y Ley N*% 19,300", minimo=1)
        == ["Ley 20.600 · Tribunales Ambientales", "Ley 19.300 · Bases del Medio Ambiente"],
@@ -174,44 +184,136 @@ prueba("el voto disidente no invierte el resultado",
 prueba("sin parte resolutiva devuelve None", controversias.resultado("texto cualquiera") is None)
 prueba("texto vacío no revienta", controversias.resultado(None) is None)
 
-print("\n== noticias del Primer Tribunal ==")
-from boletin.fuentes import _peso_noticia, _resultado_1ta, _rol_1ta, _roles_a_mano, fichas_1ta
+print("\n== noticias del 1TA: qué es cada una ==")
+# Casos reales, acortados. Antes el titular bastaba y se colaban noticias de
+# admisión a trámite como fallos; ninguna conciliación aprobada entraba.
+NOTICIAS = [
+    ("Se acoge a trámite demanda por daño ambiental contra minera",
+     "El Primer Tribunal Ambiental acogió a trámite la demanda.", "tramite", None),
+    ("Primer Tribunal Ambiental rechaza reclamación contra proyecto minero",
+     "El tribunal rechazó la reclamación. Causa Rol R-147-2025", "sentencia", "rechaza"),
+    ("Primer Tribunal Ambiental aprueba conciliación entre Minera Candelaria y el CDE",
+     "El tribunal aprobó el acuerdo de conciliación.", "conciliacion", "conciliación"),
+    ("Acuerdo de Conciliación entre Consejo de Defensa del Estado y Minera Escondida",
+     "El Primer Tribunal Ambiental aprobó el acuerdo.", "conciliacion", "conciliación"),
+    ("Primer Tribunal Ambiental acoge solicitud de alzamiento",
+     "alza la medida cautelar de paralización", "cautelar", "cautelar"),
+    ("Ministerio dicta medidas para Quintero",
+     "El Ministerio del Medio Ambiente dictó una medida provisional", "tramite", None),
+    ("Se rechaza demanda por daño ambiental pero se dictan medidas cautelares para evitar daño",
+     "", "sentencia", "rechaza"),
+    ("Corte Suprema declara inadmisible recurso de casación",
+     "La Corte Suprema declaró inadmisible el recurso.", "suprema", "inadmisible"),
+]
+for t, c, tipo, res in NOTICIAS:
+    k = noticias.tipo(t, c)
+    prueba(f"{tipo:12} ← {t[:55]}", k == tipo and noticias.resultado(t, c, k) == res,
+           f"{k}, {noticias.resultado(t, c, k)}")
+prueba("el rol sale del pie 'Causa Rol X'",
+       noticias.roles(NOTICIAS[1][0], NOTICIAS[1][1], NOTICIAS[1][1])[0] == "R-147-2025")
 
-
-def noticia(id_, fecha, titulo, cuerpo):
-    return {"id": id_, "date": fecha + "T10:00:00", "link": f"https://1ta.cl/{id_}",
-            "title": {"rendered": titulo}, "content": {"rendered": f"<p>{cuerpo}</p>" + "<p>relleno </p>" * 40}}
-
-
-for titulo, peso in (("Tribunal Ambiental rechaza reclamación de minera", 3),
-                     ("Corte Suprema confirma sentencia del Tribunal", 1),
-                     ("Corte Suprema recibe visita de estudiantes", 0),
-                     ("Tribunal autoriza la clausura solicitada por la SMA", 2)):
-    prueba(f"peso {peso}: {titulo[:44]}", _peso_noticia(titulo, "") == peso, str(_peso_noticia(titulo, "")))
-for titulo, res in (("Tribunal autoriza clausura de planta", "acoge"),
-                    ("Tribunal acoge parcialmente reclamación", "acoge parcialmente"),
-                    ("Tribunal aprueba acuerdo de conciliación", "conciliación"),
-                    ("Tribunal rechaza demanda por daño ambiental", "rechaza")):
-    prueba(f"1TA {res}: {titulo[:40]}", _resultado_1ta(titulo, "") == res, str(_resultado_1ta(titulo, "")))
+prueba("un avenimiento aprobado es una conciliación",
+       noticias.tipo("Con diversas consideraciones se aprueba avenimiento en demanda por daño ambiental") == "conciliacion")
+prueba("la suspensión temporal que decreta el tribunal es una cautelar",
+       noticias.tipo("Primer Tribunal Ambiental decreta suspensión temporal y provisional de las faenas") == "cautelar")
+prueba("'Corte Suprema recibe visita' no es una decisión",
+       noticias.tipo("Corte Suprema recibe visita de estudiantes") == "tramite")
+prueba("autorizar la clausura que pide la SMA es una autorización",
+       noticias.tipo("Tribunal autoriza la clausura solicitada por la SMA") == "autorizacion")
+prueba("'acoge parcialmente' es 'acoge en parte'",
+       noticias.resultado("Tribunal acoge parcialmente reclamación") == "acoge en parte")
 prueba("manda el rol del cierre, no el del fallo anterior que cita",
-       _rol_1ta("Tribunal rechaza reclamación", "Tras lo resuelto en R-10-2020, se falló. Causa Rol R-147-2025")
-       == "R-147-2025")
+       noticias.roles("Tribunal rechaza reclamación",
+                      "Tras lo resuelto en R-10-2020, se falló. Causa Rol R-147-2025")[0] == "R-147-2025")
 prueba("un expediente de la SMA no es un rol del tribunal",
-       _rol_1ta("Tribunal rechaza reclamación", "en el sancionatorio Rol D-118-2021") is None)
-N = [noticia(1, "2020-01-10", "Tribunal rechaza reclamación contra minera", "Causa Rol R-1-2019"),
-     noticia(2, "2021-05-02", "Corte Suprema confirma fallo del Tribunal", "Causa Rol R-1-2019"),
-     noticia(3, "2019-03-03", "Tribunal acoge reclamación de comunidad", "Sin rol a la vista")]
-fs = {f["rol"]: f for f in fichas_1ta(N, a_mano={3: "R-7-2018"})}
+       noticias.roles("Tribunal rechaza reclamación", "según consta en el Rol D-118-2021")[0] is None)
+
+def _post(i, fecha, titulo, cuerpo):
+    return {"id": i, "date": fecha + "T10:00:00", "link": f"https://1ta.cl/?p={i}",
+            "title": {"rendered": titulo},
+            # Con texto de verdad: una nota sin cuerpo no abre ficha.
+            "content": {"rendered": f"<p>{'relleno ' * 40}</p><p>{cuerpo}</p>"}}
+
+
+CAUSA = list(fuentes.causas_1ta([
+    _post(1, "2020-03-01", "Se acoge a trámite reclamación contra minera", "Causa Rol R-10-2020"),
+    _post(2, "2021-05-01", "Primer Tribunal Ambiental rechaza reclamación contra proyecto minero",
+          "El tribunal rechazó la reclamación. Causa Rol R-10-2020"),
+    _post(3, "2022-01-10", "Corte Suprema confirma fallo del Primer Tribunal Ambiental",
+          "La Corte Suprema confirmó el fallo que rechazó la reclamación. Causa Rol R-10-2020"),
+]))
+prueba("tres noticias de una causa dan una sola ficha", len(CAUSA) == 1, f"{len(CAUSA)}")
+prueba("la ficha es la sentencia, no la Suprema ni el trámite",
+       CAUSA and CAUSA[0]["id_noticia"] == 2 and CAUSA[0]["resuelve"] == "rechaza")
+prueba("la Suprema queda como hito de la causa",
+       CAUSA and [h["tipo"] for h in CAUSA[0]["hitos"]] == ["sentencia", "suprema"])
+
+N = [_post(1, "2020-01-10", "Tribunal rechaza reclamación contra minera", "Causa Rol R-1-2019"),
+     _post(2, "2021-05-02", "Corte Suprema confirma fallo del Tribunal", "Causa Rol R-1-2019"),
+     _post(3, "2019-03-03", "Tribunal acoge reclamación de comunidad", "Sin rol a la vista")]
+fs = {f["rol"]: f for f in fuentes.causas_1ta(N, a_mano={3: "R-7-2018"})}
 prueba("agrupa por causa y usa el rol recuperado a mano", set(fs) == {"R-1-2019", "R-7-2018"}, str(set(fs)))
 prueba("la ficha es la del fallo y la Suprema queda como rastro",
        fs["R-1-2019"]["id_noticia"] == 1 and "Corte Suprema: Corte Suprema confirma" in fs["R-1-2019"]["descripcion"])
 prueba("sin rol, la ficha enlaza la noticia",
-       next(fichas_1ta(N[2:], a_mano={}))["url_expediente"] == "https://1ta.cl/3")
+       next(fuentes.causas_1ta(N[2:], a_mano={}))["url_expediente"] == "https://1ta.cl/?p=3")
+OTRA = next(fuentes.causas_1ta(N[:1] + [_post(4, "2023-01-10", "Tribunal acoge reclamación contra minera",
+                                              "Causa Rol R-1-2019")], a_mano={}))
+prueba("si la causa se falla dos veces vale la última, y la primera queda dicha",
+       OTRA["id_noticia"] == 4 and "Fallo anterior (2020-01-10)" in OTRA["descripcion"])
+prueba("una republicación sin texto no abre ficha", not list(fuentes.causas_1ta(
+    [{**N[0], "content": {"rendered": "<p>[vc_video link='x']</p>"}}], a_mano={})))
 # '1TA-…' no es un rol: solo junta dos noticias de una misma causa que no lo dicen.
 prueba("cada rol recuperado a mano dice en qué se apoya",
        all(v["segun"] or v.get("nota") or v["rol"].startswith("1TA-") for v in
            json.loads(Path("datos/roles_1ta.json").read_text(encoding="utf-8")).values())
-       and len(_roles_a_mano()) > 40)
+       and len(fuentes._roles_a_mano()) > 40)
+_a_mano = fuentes._roles_a_mano()
+prueba("las dos listas a mano no se contradicen",
+       not [i for i, c in correcciones.noticias().items() if c.get("rol") and _a_mano.get(int(i), c["rol"]) != c["rol"]])
+
+print("\n== resultado: un solo vocabulario para los tres tribunales ==")
+for txt, clave in [("Rechaza", "rechaza"), ("Acoge parcialmente", "acoge en parte"),
+                   ("se resuelve por conciliación entre las partes", "conciliación"),
+                   ("Rechaza la excepción de incompetencia", "otro"),
+                   ("Declara inadmisible", "inadmisible"), ("Aprueba", "autoriza"),
+                   ("ver", None), ("2-7-2015", None)]:
+    prueba(f"{txt!r} → {clave}", resultados.normalizar(txt) == clave, f"{resultados.normalizar(txt)}")
+
+print("\n== ficha minera: empresa y comuna ==")
+for txt, esperado in [("Minera Norte Abierto Se rechaza", "Minera Norte Abierto"),
+                      ("Minera Española Chile Limitada Ilustre Municipalidad", "Minera Española Chile"),
+                      ("Aridos Cachapoal Ltda.", "Áridos Cachapoal")]:
+    prueba(f"razón social limpia: {esperado}", faenas.empresa(txt)[0] == esperado,
+           f"{faenas.empresa(txt)[0]}")
+for txt, esperado in [("proyecto en la Región de Antofagasta, en Peine", "San Pedro de Atacama"),
+                      ("Provincia del Huasco: comuna de Alto del Carmen", "Alto del Carmen"),
+                      ("Antofagasta Minerals en Cuncumén", "Salamanca"),
+                      ("Relacionado con: medida prejudicial. Región: Valparaíso.", None)]:
+    prueba(f"comuna de {txt[:40]!r}", faenas._region_y_comuna({}, txt)[1] == esperado,
+           f"{faenas._region_y_comuna({}, txt)[1]}")
+prueba("'Quebrada La Plata' no es plata", faenas.minerales("Quebrada La Plata") == [])
+
+print("\n== datos abiertos, RSS y enlaces ==")
+from boletin import salidas
+prueba("el enlace de la ficha es estable", salidas.ancla("2ta", "R-1-2020") == "2ta-r-1-2020")
+prueba("las acumuladas no chocan con su causa",
+       salidas.ancla("2ta", "D-26-2016") != salidas.ancla("2ta", "D-26-2016 acumula D-27-2016"))
+
+print("\n== cifras del README ==")
+from boletin import cifras
+t, faltan = cifras.reescribir("a\n<!-- cifras:x -->\nviejo\n<!-- /cifras:x -->\nb", {"x": "nuevo", "y": "?"})
+prueba("reescribe solo dentro del bloque", t == "a\n<!-- cifras:x -->\nnuevo\n<!-- /cifras:x -->\nb")
+prueba("avisa del bloque que no está", faltan == ["y"])
+_c = dict.fromkeys(("total", "mineras", "acoge", "rechaza", "otro", "titular", "resumen", "del_tribunal",
+                    "propio", "rol", "fecha", "region", "empresa", "mineral", "pdf", "expediente", "texto",
+                    "normas", "articulos", "corte_sup", "redactor", "video", "historia", "empresas",
+                    "regiones", "largo_resumen", "largo_doctrina"), 1)
+_c.update(anio_min="2013", anio_min_mineras="2013", anio_max="2026", pruebas=None,
+          por_fuente={"1ta": (1, 1), "2ta": (1, 0), "3ta": (2, 1)})
+_, faltan = cifras.reescribir((Path(__file__).parent / "README.md").read_text(encoding="utf-8"),
+                              cifras.bloques(_c))
+prueba("el README tiene todos los bloques de cifras", not faltan, str(faltan))
 
 print("\n== resultado y lugar ==")
 prueba("'se rechaza íntegramente la demanda'",
@@ -274,7 +376,11 @@ REG = dict(fuente="2ta", rol="R-1-2020", materia="Reclamaciones", caratulado="X 
            resuelve="acoge", url_pdf=None, url_expediente=None, titular="T", resumen="R")
 with almacen.abrir(tmp) as con:
     prueba("primera inserción es nueva", almacen.guardar(con, REG))
-    prueba("segunda es ignorada (idempotente)", not almacen.guardar(con, REG))
+    prueba("segunda no es nueva (idempotente)", not almacen.guardar(con, REG))
+    almacen.guardar(con, {**REG, "resuelve": "acoge parcialmente", "titular": "otro"})
+    prueba("lo raspado se refresca y el titular se conserva",
+           con.execute("SELECT resuelve, titular FROM sentencias").fetchone()[:2]
+           == ("acoge parcialmente", "T"))
     prueba("guarda titular y resumen",
            con.execute("SELECT titular, resumen FROM sentencias").fetchone()[:2] == ("T", "R"))
     otro = {**REG, "rol": "R-2-2020"}
@@ -354,6 +460,20 @@ else:
         prueba(f"la deducción del resultado acierta >=95% ({tasa}%)", tasa >= 95,
                f"{aciertos}/{muestras}")
 
+    prueba("las conciliaciones aprobadas del 1TA entran como causa",
+           q("SELECT COUNT(*) FROM sentencias WHERE fuente='1ta' AND decision='conciliacion'") >= 5)
+    # Una admisión puede traer una cautelar (R-157-2026), pero nunca es la sentencia.
+    prueba("ninguna admisión a trámite del 1TA pasa por sentencia",
+           q("SELECT COUNT(*) FROM sentencias WHERE fuente='1ta' AND decision='sentencia' "
+             "AND titular LIKE '%a trámite%'") == 0)
+    prueba("todo resultado es del vocabulario común",
+           q("SELECT COUNT(*) FROM sentencias WHERE resultado IS NOT NULL AND resultado NOT IN ("
+             + ",".join(f"'{k}'" for k in resultados.RESULTADOS if k) + ")") == 0)
+    hay = {f"{f[0]}|{f[1]}" for f in con.execute("SELECT fuente, rol FROM sentencias")}
+    sueltas = sorted(correcciones.claves() - hay)
+    prueba("toda corrección de ficha calza con una causa", not sueltas, ", ".join(sueltas))
+    prueba("el texto dice si es del tribunal o propio",
+           q("SELECT COUNT(*) FROM sentencias WHERE titular IS NOT NULL AND origen_texto IS NULL") == 0)
     prueba("el 1TA trae titular y resumen del tribunal",
            q("SELECT COUNT(*) FROM sentencias WHERE fuente='1ta' AND titular IS NULL") == 0)
 
@@ -364,12 +484,30 @@ if not p.exists():
 else:
     h = p.read_text(encoding="utf-8")
     n = h.count("<article ")
+    ids = re.findall(r'<article id="([^"]+)"', h)
+    prueba("cada ficha tiene un enlace propio y único", len(ids) == n == len(set(ids)),
+           f"{len(set(ids))} ids distintos en {n} fichas")
+    prueba("ninguna ficha se ve abierta sin pedirla", "[hidden]{display:none" in h)
+    import csv as _csv, json as _json, xml.etree.ElementTree as _ET
+    pub = p.parent
+    with open(pub / "datos/fallos-mineros.csv", encoding="utf-8-sig") as _f:
+        filas_csv = list(_csv.DictReader(_f))
+    prueba("el CSV trae una fila por ficha", len(filas_csv) == n, f"{len(filas_csv)} vs {n}")
+    prueba("el JSON trae lo mismo que el CSV",
+           _json.loads((pub / "datos/fallos-mineros.json").read_text())["total"] == len(filas_csv))
+    prueba("todo enlace de los datos lleva a una ficha",
+           {x["url_ficha"].split("#")[1] for x in filas_csv} <= set(ids))
+    items = _ET.parse(pub / "feed.xml").getroot().findall("./channel/item")
+    prueba("el RSS es XML válido y trae fallos", 0 < len(items) <= 40, f"{len(items)}")
+    _ET.parse(pub / "sitemap.xml")
     prueba("una ficha por sentencia minera", n == mineras, f"{n} fichas vs {mineras} mineras")
     prueba("define el tema claro en :root", ":root{" in h.replace("\n", "").replace(" ", ""))
     prueba("define el tema oscuro", "prefers-color-scheme:dark" in h)
     prueba("permite alternar tema a mano", '[data-theme=dark]' in h)
     # Solo cuenta lo que la página CARGA (src=, <link>), no los enlaces del texto.
-    cargas = re.findall(r'src="([^"]+)"', h) + re.findall(r'<link[^>]+href="([^"]+)"', h)
+    # canonical y alternate (RSS) solo nombran una dirección: no se descargan.
+    cargas = re.findall(r'src="([^"]+)"', h) + re.findall(
+        r'<link(?![^>]*rel="(?:canonical|alternate)")[^>]+href="([^"]+)"', h)
     externas = [u for u in cargas
                 if u.startswith(("http://", "//"))
                 or (u.startswith("https://")
@@ -384,7 +522,23 @@ else:
         internos |= set(re.findall(r'href="veta\.html#([\w-]+)"', portada.read_text(encoding="utf-8")))
     rotos = sorted(x for x in internos if f'id="{x}"' not in h)
     prueba("los accesos de la portada y del menú llegan a una sección", "mapa" in internos and not rotos, str(rotos))
-    prueba("el buscador tiene índice en cada ficha", h.count("data-buscar=") == n)
+    if portada.exists():
+        h_port = portada.read_text(encoding="utf-8")
+        enlaces_rec = re.findall(r'class="reciente[^"]*" href="([^"]+)"', h_port)
+        prueba("las tarjetas recientes de la portada apuntan a su ficha",
+               bool(enlaces_rec) and all(u.startswith("veta.html#") for u in enlaces_rec), str(enlaces_rec[:3]))
+    rep = pub / "reporte.html"
+    if rep.exists():
+        h_rep = rep.read_text(encoding="utf-8")
+        prueba("el reporte no imprime 'None' literal", "· None" not in h_rep and ">None<" not in h_rep)
+    det_m = re.search(r'<script id="detalles" type="application/json">(.*?)</script>', h, re.S)
+    prueba("el JSON de detalles es válido y acompaña a las fichas",
+           det_m is not None and len(_json.loads(det_m.group(1))["d"]) > 0)
+    prueba("ningún enlace tiene espacios ni basura 'rel='",
+           not re.search(r'href="[^"]*(?:\s|hhttps://)', h))
+    prueba("toda ficha tiene título clicable si trae algún enlace",
+           len(re.findall(r'<h3><a href="https?://', h)) == n,
+           f"{len(re.findall(r'<h3><a href=\"https?://', h))} de {n}")
     prueba("los enlaces a PDF son absolutos al tribunal",
            all(u.startswith("https://") for u in re.findall(r'href="([^"]*\.pdf)"', h)))
     prueba("el cuerpo pinta fondo propio", re.search(r"body\{[^}]*background:var\(--bg\)", h) is not None)

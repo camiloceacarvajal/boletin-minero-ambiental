@@ -1,4 +1,5 @@
 """Almacén SQLite. Una fila por sentencia, idempotente por (fuente, rol)."""
+import json
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -39,17 +40,23 @@ CREATE TABLE IF NOT EXISTS sentencias (
     proyecto     TEXT,                   -- nombre del proyecto evaluado
     comuna       TEXT,
     region_n     TEXT,                   -- región normalizada, para ordenar N-S
+    decision     TEXT,                   -- sentencia|conciliacion|autorizacion|... (boletin.noticias)
+    resultado    TEXT,                   -- resuelve en vocabulario cerrado (boletin.resultados)
+    hitos        TEXT,                   -- JSON: las otras decisiones de la causa (solo 1TA)
+    origen_texto TEXT,                   -- tribunal | propio: quién escribió titular y resumen
     visto_en     TEXT DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (fuente, rol)
 );
 CREATE INDEX IF NOT EXISTS idx_fecha ON sentencias (fecha_fallo DESC);
+CREATE INDEX IF NOT EXISTS idx_minero_fecha ON sentencias (minero, fecha_fallo DESC);
 CREATE INDEX IF NOT EXISTS idx_pend  ON sentencias (titular) WHERE titular IS NULL;
 """
 
 
 # Columnas añadidas después de la primera versión: CREATE TABLE IF NOT EXISTS no
 # las agrega a una base que ya existe, así que se suman a mano.
-NUEVAS = ("url_noticia", "empresa", "mineral", "faena", "proyecto", "comuna", "region_n")
+NUEVAS = ("url_noticia", "empresa", "mineral", "faena", "proyecto", "comuna", "region_n",
+          "decision", "resultado", "hitos", "origen_texto")
 
 
 def _migrar(con):
@@ -65,6 +72,10 @@ def abrir(ruta="boletin.db", timeout=30):
     # timeout: un paso largo (bajar, ocr) puede tener la base tomada.
     con = sqlite3.connect(ruta, timeout=timeout)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA synchronous=NORMAL")
+    con.execute("PRAGMA temp_store=MEMORY")
+    con.execute("PRAGMA cache_size=-16000")
     con.executescript(ESQUEMA)
     _migrar(con)
     try:
@@ -74,22 +85,32 @@ def abrir(ruta="boletin.db", timeout=30):
         con.close()
 
 
+# Lo que se vuelve a leer del tribunal en cada corrida. Si la causa ya estaba, se
+# refresca: una admisión a trámite de marzo puede ser una sentencia en octubre.
+RASPADOS = ("materia", "caratulado", "descripcion", "region", "fecha_fallo", "resuelve",
+            "url_pdf", "url_expediente", "redactor", "competencia", "video",
+            "url_noticia", "decision", "hitos")
+
+
 def guardar(con, reg):
-    """Inserta si es nueva. Devuelve True si era nueva."""
-    cur = con.execute(
-        """INSERT OR IGNORE INTO sentencias
-           (fuente, rol, materia, caratulado, descripcion, region,
-            fecha_fallo, resuelve, url_pdf, url_expediente, titular, resumen,
-            redactor, competencia, video, url_noticia)
-           VALUES (:fuente, :rol, :materia, :caratulado, :descripcion, :region,
-                   :fecha_fallo, :resuelve, :url_pdf, :url_expediente,
-                   :titular, :resumen, :redactor, :competencia, :video, :url_noticia)""",
-        {k: reg.get(k) for k in (
-            "fuente", "rol", "materia", "caratulado", "descripcion", "region",
-            "fecha_fallo", "resuelve", "url_pdf", "url_expediente",
-            "titular", "resumen", "redactor", "competencia", "video", "url_noticia")},
-    )
-    return cur.rowcount > 0
+    """Inserta la causa o refresca lo raspado. Devuelve True si era nueva.
+
+    Titular y resumen propios no se pisan, salvo que la decisión sea otra (cambió
+    la fecha del fallo): el texto viejo contaría una noticia que ya no es la ficha.
+    """
+    v = {k: reg.get(k) for k in ("fuente", "rol", "titular", "resumen", *RASPADOS)}
+    v["hitos"] = json.dumps(v["hitos"], ensure_ascii=False) if v["hitos"] else None
+    nueva = con.execute("SELECT 1 FROM sentencias WHERE fuente = ? AND rol = ?",
+                        (v["fuente"], v["rol"])).fetchone() is None
+    columnas = ", ".join(v)
+    con.execute(
+        f"""INSERT INTO sentencias ({columnas}) VALUES ({", ".join(":" + k for k in v)})
+            ON CONFLICT (fuente, rol) DO UPDATE SET
+            {", ".join(f"{k} = excluded.{k}" for k in RASPADOS)},
+            {", ".join(f"""{k} = CASE WHEN fecha_fallo IS excluded.fecha_fallo
+                           THEN COALESCE({k}, excluded.{k}) ELSE COALESCE(excluded.{k}, {k}) END"""
+                       for k in ("titular", "resumen"))}""", v)
+    return nueva
 
 
 def pendientes(con, campo="titular", limite=50):
@@ -98,13 +119,18 @@ def pendientes(con, campo="titular", limite=50):
         " ORDER BY fecha_fallo DESC LIMIT ?", (limite,)).fetchall()
 
 
-def actualizar(con, id_, **campos):
-    """Escribe y confirma de inmediato: los pasos largos (bajar, ocr) no deben
-    retener la transacción durante minutos ni perder el trabajo si se cortan."""
+def actualizar(con, id_, commit=True, **campos):
+    """Actualiza columnas de una sentencia.
+
+    Por defecto confirma de inmediato (útil en pasos largos como bajar/ocr).
+    En lotes rápidos (`clasificar`, `indexar`) conviene `commit=False` y confirmar
+    una sola vez al cerrar la conexión para evitar cientos de fsync por corrida.
+    """
     sets = ", ".join(f"{k} = ?" for k in campos)
     con.execute(f"UPDATE sentencias SET {sets} WHERE id = ?",
                 (*campos.values(), id_))
-    con.commit()
+    if commit:
+        con.commit()
 
 
 def exportar_pendientes(con, limite=40):

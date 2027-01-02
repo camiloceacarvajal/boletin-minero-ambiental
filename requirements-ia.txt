@@ -1,0 +1,3 @@
+# Solo para `cli.py resumir`, la vía opcional de API de pago.
+# pip install -r requirements.txt -r requirements-ia.txt
+anthropic>=1.4.0

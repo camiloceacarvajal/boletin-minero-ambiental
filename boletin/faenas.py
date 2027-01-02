@@ -77,7 +77,8 @@ MINERALES = [
     ("cobre", r"\bcobre\b|cupr[íi]fer|c[áa]todos|concentrado de cobre|sulfuros|[óo]xidos de cobre"),
     ("litio", r"\blitio\b|carbonato de litio|salmuera"),
     ("oro", r"\boro\b|aur[íi]fer"),
-    ("plata", r"\bplata\b"),
+    # 'Quebrada La Plata' es un lugar, no un mineral.
+    ("plata", r"(?<![Ll]a\s)\bplata\b"),
     ("hierro", r"\bhierro\b|magnetita|hematita|pellets"),
     ("molibdeno", r"molibdeno"),
     ("yodo y nitratos", r"\byodo\b|nitrat|caliche"),
@@ -128,24 +129,25 @@ REGIONES = [
      ("Iquique", "Alto Hospicio", "Pozo Almonte", "Camiña", "Colchane", "Huara", "Pica")),
     ("Antofagasta", ("antofagasta",),
      ("Antofagasta", "Mejillones", "Taltal", "Calama", "Ollagüe", "San Pedro de Atacama",
-      "Tocopilla", "María Elena")),
+      "Tocopilla", "María Elena", "Sierra Gorda")),
     ("Atacama", ("atacama",),
      ("Copiapó", "Caldera", "Tierra Amarilla", "Chañaral", "Diego de Almagro", "Vallenar",
-      "Alto del Carmen", "Freirina", "Huasco", "El Salvador")),
+      "Alto del Carmen", "Freirina", "Huasco")),
     ("Coquimbo", ("coquimbo",),
      ("La Serena", "Coquimbo", "Andacollo", "La Higuera", "Paihuano", "Paiguano", "Vicuña",
       "Illapel", "Canela", "Los Vilos", "Salamanca", "Ovalle", "Combarbalá", "Monte Patria",
-      "Punitaqui", "Río Hurtado", "Caimanes", "Quilimarí", "Tongoy")),
+      "Punitaqui", "Río Hurtado")),
     ("Valparaíso", ("valparaiso",),
-     ("Valparaíso", "Viña del Mar", "Concón", "Quintero", "Puchuncaví", "Ventanas", "Casablanca",
+     ("Valparaíso", "Viña del Mar", "Concón", "Quintero", "Puchuncaví", "Casablanca",
       "San Esteban", "Calle Larga", "Rinconada", "La Ligua", "Cabildo", "Papudo", "Petorca",
       "Zapallar", "Quillota", "La Calera", "Hijuelas", "Nogales", "Limache", "Olmué",
       "Villa Alemana", "Quilpué", "San Antonio", "Cartagena", "Algarrobo", "Catemu", "Llaillay",
-      "Llay-Llay", "Panquehue", "Putaendo", "San Felipe")),
+      "Panquehue", "Putaendo", "San Felipe", "El Tabo", "El Quisco", "Santo Domingo")),
     ("Metropolitana", ("metropolitana", "region de santiago"),
      ("Lo Barnechea", "Las Condes", "Vitacura", "Providencia", "Ñuñoa", "Peñalolén",
       "Puente Alto", "Pirque", "San José de Maipo", "Lampa", "Tiltil", "Til Til", "Quilicura",
       "Pudahuel", "Maipú", "Cerrillos", "San Bernardo", "Buin", "Calera de Tango", "Talagante",
+      "Colina", "Paine",
       "Peñaflor", "El Monte", "Isla de Maipo", "Melipilla", "Curacaví", "María Pinto", "Alhué",
       "Renca", "Huechuraba", "Recoleta", "Quinta Normal", "La Pintana")),
     ("O'Higgins", ("o'higgins", "ohiggins", "libertador"),
@@ -191,8 +193,33 @@ def _plano(s):
     return "".join(c for c in s if not unicodedata.combining(c))
 
 
-_COMUNAS = [(c, r, re.compile(rf"(?<![\wÁÉÍÓÚÑáéíóúñ]){re.escape(c)}(?![\wáéíóúñ])"))
-            for r, _, cs in REGIONES for c in cs]
+_COMUNA_DE = {c: (c, r) for r, _, cs in REGIONES for c in cs}
+# Localidades que la prensa nombra en vez de su comuna.
+LOCALIDADES = {
+    "Ventanas": "Puchuncaví", "Caimanes": "Los Vilos", "Quilimarí": "Los Vilos",
+    "Tongoy": "Coquimbo", "El Salvador": "Diego de Almagro", "Peine": "San Pedro de Atacama",
+    "Cuncumén": "Salamanca", "El Molle": "Vicuña", "Chiu Chiu": "Calama",
+    "Paiguano": "Paihuano", "Llay-Llay": "Llaillay", "Til Til": "Tiltil",
+}
+_REGION_DE = {c: r for r, _, cs in REGIONES for c in cs}
+for _loc, _com in LOCALIDADES.items():
+    _COMUNA_DE.setdefault(_loc, (_com, _REGION_DE[_com]))
+# Una sola expresión regular combinada (más larga primero para que 'Chillán Viejo'
+# gane a 'Chillán'): ~20× más rápida que recorrer ~250 patrones por cada fallo.
+_COMUNAS_RE = re.compile(
+    r"(?<![\wÁÉÍÓÚÑáéíóúñ])(?:"
+    + "|".join(re.escape(k) for k in sorted(_COMUNA_DE, key=len, reverse=True))
+    + r")(?![\wáéíóúñ])"
+)
+# Nombres que contienen una comuna sin ser esa comuna: 'Región de Antofagasta',
+# 'Provincia del Huasco', 'Antofagasta Minerals', 'Comisión de Evaluación de
+# Coquimbo' o la ciudad sede al pie de la sentencia ('En Antofagasta, a...').
+_NO_COMUNA = re.compile(
+    r"Regi[óo]n\s*:?\s*(?:de(?:l)?\s+)?[A-ZÁÉÍÓÚÑ][\w'’áéíóúñ]+(?:\s+y\s+Parinacota)?|"
+    r"Provincia\s+(?:de(?:l)?\s+)?[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+|"
+    r"Comisi[óo]n\s+de\s+Evaluaci[óo]n(?:\s+Ambiental)?\s+de(?:\s+la\s+Regi[óo]n\s+de)?\s+\w+|"
+    r"Antofagasta\s+(?:Minerals|Terminal)|R[íi]o\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+|"
+    r"\bEn\s+(?:Antofagasta|Santiago|Valdivia),?\s+(?:con\s+fecha|a\b)")
 _REGION_TXT = re.compile(r"\bRegi[óo]n\b(?:\s+de(?:l)?)?\s*[:.]?\s*([^.,;|\n]{3,60})", re.I)
 
 # Faenas y salares cuyo nombre ya dice dónde están, aunque el listado no traiga
@@ -254,13 +281,18 @@ def lugar(titulo, cuerpo=""):
             if pat.search(faena):
                 votos[r] = votos.get(r, 0) + 4 * factor
         limpio = _NO_SITUA.sub(" ", faena)
-        for c, r, pat in _COMUNAS:
-            m = pat.search(limpio)
+        vistas_com = set()
+        for m in _COMUNAS_RE.finditer(limpio):
+            c, r = _COMUNA_DE[m.group(0)]
+            if (r, c) in vistas_com:
+                continue
             # Antofagasta y Coquimbo son también el nombre de su región: ahí no
             # delatan la comuna.
-            if m and not re.search(r"Regi[óo]n\s+de\s+$", limpio[:m.start()]):
-                votos[r] = votos.get(r, 0) + factor
-                primera.setdefault((r, c), m.start() + (0 if factor == 3 else 10_000))
+            if re.search(r"Regi[óo]n\s+de\s+$", limpio[:m.start()]):
+                continue
+            vistas_com.add((r, c))
+            votos[r] = votos.get(r, 0) + factor
+            primera.setdefault((r, c), m.start() + (0 if factor == 3 else 10_000))
         limpio = _ATACAMA_AJENA.sub(" ", limpio)
         for m in _REGION_TXT.finditer(limpio):
             r = normalizar_region(m.group(1)[:25])
@@ -275,12 +307,10 @@ def lugar(titulo, cuerpo=""):
 
 
 def _region_y_comuna(reg, texto):
-    comuna = None
     limpio = _TRIBUNAL_SEDE.sub(" ", texto)
-    for c, r, pat in _COMUNAS:
-        m = pat.search(limpio)
-        if m and (comuna is None or m.start() < comuna[2]):
-            comuna = (c, r, m.start())
+    sin_nombres = _NO_COMUNA.sub(" ", limpio)
+    m_com = _COMUNAS_RE.search(sin_nombres)
+    comuna = _COMUNA_DE[m_com.group(0)] if m_com else None
     region = normalizar_region(reg.get("region"))
     if not region:
         m = _REGION_TXT.search(limpio)
@@ -320,12 +350,17 @@ def empresa(texto):
     if mejor:
         return mejor[0], mejor[1]
     for m in _RAZON.finditer(t):
-        nombre = re.sub(r"\s+(?:S\.?A|Ltda|Limitada|SpA|S\.?C\.?M|E\.?I\.?R\.?L)\.?$", "",
-                        " ".join(m.group(2).split()), flags=re.I).strip()
+        # La razón social termina en su tipo de sociedad, o donde empieza la
+        # frase siguiente: 'Minera Norte Abierto Se...', '...Limitada Ilustre'.
+        nombre = re.sub(r"\s+(?:S\.?A\.?|Ltda\.?|LTDA\.?|Limitada|SpA|Spa|SPA|S\.?C\.?M\.?|E\.?I\.?R\.?L\.?|ITE|"
+                        r"Sociedad|Ilustre|Superintendencia|Solicitud|SMA|SEA|Se|En|El|La|Los|"
+                        r"Las|Con|Contra)\b.*$", "", " ".join(m.group(2).split())).strip()
         if _NO_EMPRESA.match(nombre):
             continue
         tipo = m.group(1)
-        if tipo.lower().startswith(("cantera", "árido", "arido")):
+        if tipo.lower().startswith(("árido", "arido")):
+            return f"Áridos {nombre}", "áridos"
+        if tipo.lower().startswith("cantera"):
             return f"{tipo.capitalize()} {nombre}", "áridos"
         return f"Minera {nombre}", None
     return None, None
@@ -362,7 +397,12 @@ def ficha(reg):
         emp, mineral_emp = empresa(corto)
         if not emp and largo:
             emp, mineral_emp = empresa(largo[:6000])
+        if emp == "SQM" and region == "Tarapacá":
+            # En Tarapacá SQM saca yodo y nitratos del caliche; el litio es del Salar de Atacama.
+            mineral_emp = "yodo y nitratos"
         mins = minerales(corto, mineral_emp) or minerales(largo[:20000])
+        if mineral_emp == "yodo y nitratos":
+            mins = [m for m in mins if m != "litio"]
         fs = faenas(corto + " " + largo[:20000])
         salida.update(empresa=emp, mineral="|".join(mins) or None, faena="|".join(fs) or None)
     else:
